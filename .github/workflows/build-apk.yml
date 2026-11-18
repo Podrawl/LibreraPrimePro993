@@ -36,6 +36,43 @@ jobs:
           mkdir -p ../app/src/main/jniLibs/arm64-v8a
           cp x/lib/arm64-v8a/*.so ../app/src/main/jniLibs/arm64-v8a/
 
+      - name: Placeholder properties (private keys of the official app, not needed)
+        run: |
+          mkdir -p ~/.gradle
+          cat >> ~/.gradle/gradle.properties <<'EOF'
+          ebooka_admobAppId=
+          ebooka_admobBannerId=
+          ebooka_admobFullId=
+          ebooka_admobRewardId=
+          ebooka_appGdriveKey=
+          epub_reader_admobAppId=
+          epub_reader_admobBannerId=
+          epub_reader_admobFullId=
+          epub_reader_admobRewardId=
+          epub_reader_appGdriveKey=
+          librera_admobAppId=
+          librera_admobBannerId=
+          librera_admobFullId=
+          librera_admobRewardId=
+          librera_appGdriveKey=
+          pdf_classic_admobAppId=
+          pdf_classic_admobBannerId=
+          pdf_classic_admobFullId=
+          pdf_classic_admobRewardId=
+          pdf_classic_appGdriveKey=
+          pdf_v2_admobAppId=
+          pdf_v2_admobBannerId=
+          pdf_v2_admobFullId=
+          pdf_v2_admobRewardId=
+          pdf_v2_appGdriveKey=
+          pro_appGdriveKey=
+          tts_reader_admobAppId=
+          tts_reader_admobBannerId=
+          tts_reader_admobFullId=
+          tts_reader_admobRewardId=
+          tts_reader_appGdriveKey=
+          EOF
+
       - name: Build
         run: >
           ./gradlew assembleFdroidDebug --no-daemon
