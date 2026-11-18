@@ -40,7 +40,7 @@ public class MuPdfDocument extends AbstractCodecDocument {
     public static final String META_INFO_CREATIONDATE = "info:CreationDate";
     public static final String META_INFO_MODIFICATIONDATE = "info:ModDate";
     private static volatile PageCountCache pageCountCache;
-    private static final int NO_GAPS_PAGE_HEIGHT_FACTOR = 40;
+    private static final int NO_GAPS_PAGE_HEIGHT_FACTOR = 5;
     int w, h;
     BookType bookType;
     private boolean isEpub = false;
