@@ -690,6 +690,7 @@
    <string name="mix_with_other_apps_sound">Sekoita muiden sovellusten ääneen</string>
    <string name="enable_image_scale">Ota kuvan mittakaava käyttöön</string>
    <string name="no_page_gaps">Ei rakoja sivujen välillä (jatkuva teksti)</string>
+   <string name="no_page_gap_spacing">Sivujen väli (px)</string>
    <string name="open_books_on_page_1">Avaa kirjat sivulla 1</string>
    <string name="foreground">Etualalla</string>
    <string name="warning_this_document_has_unsaved_changes">Varoitus: tässä asiakirjassa on tallentamattomia muutoksia</string>

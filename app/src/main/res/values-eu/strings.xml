@@ -690,6 +690,7 @@
    <string name="mix_with_other_apps_sound">Nahastu beste aplikazioen soinuarekin</string>
    <string name="enable_image_scale">Gaitu irudien eskala</string>
    <string name="no_page_gaps">Orrien arteko hutsunerik gabe (testu jarraitua)</string>
+   <string name="no_page_gap_spacing">Orrien arteko tartea (px)</string>
    <string name="open_books_on_page_1">Ireki liburuak 1. orrialdean</string>
    <string name="foreground">Lehen planoan</string>
    <string name="warning_this_document_has_unsaved_changes">Abisua: dokumentu honek gorde gabeko aldaketak ditu</string>

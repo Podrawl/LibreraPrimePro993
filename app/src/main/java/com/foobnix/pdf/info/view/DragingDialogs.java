@@ -5305,6 +5305,26 @@ public class DragingDialogs {
                     }
                 });
 
+                final View noGapsSpacingRow = inflate.findViewById(R.id.noGapsSpacingRow);
+                final TextView noGapsSpacingLabel = inflate.findViewById(R.id.noGapsSpacingLabel);
+                final SeekBar noGapsSpacing = inflate.findViewById(R.id.noGapsSpacing);
+                final String noGapsSpacingText = noGapsSpacingLabel.getText().toString();
+                noGapsSpacingRow.setVisibility(controller.isTextFormat() ? View.VISIBLE : View.GONE);
+                noGapsSpacing.setProgress(AppState.get().noGapsSpacing);
+                noGapsSpacingLabel.setText(noGapsSpacingText + ": " + AppState.get().noGapsSpacing);
+                noGapsSpacing.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                    @Override public void onProgressChanged(final SeekBar seekBar, final int progress, final boolean fromUser) {
+                        AppState.get().noGapsSpacing = progress;
+                        noGapsSpacingLabel.setText(noGapsSpacingText + ": " + progress);
+                    }
+
+                    @Override public void onStartTrackingTouch(final SeekBar seekBar) {
+                    }
+
+                    @Override public void onStopTrackingTouch(final SeekBar seekBar) {
+                    }
+                });
+
                 CheckBox enableImageScale = inflate.findViewById(R.id.enableImageScale);
                 enableImageScale.setVisibility(controller.isTextFormat() ? View.VISIBLE : View.GONE);
                 enableImageScale.setChecked(AppState.get().enableImageScale);

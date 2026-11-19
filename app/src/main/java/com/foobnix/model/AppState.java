@@ -746,6 +746,7 @@ public class AppState {
     public boolean isShowSeriesNumberInTitle = true;
     public boolean enableImageScale = true;
     public boolean noPageGaps = false;
+    public int noGapsSpacing = 3;
 
     public static synchronized AppState get() {
         return instance;

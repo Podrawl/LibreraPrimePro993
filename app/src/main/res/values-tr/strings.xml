@@ -690,6 +690,7 @@
    <string name="mix_with_other_apps_sound">Diğer uygulamaların sesiyle karıştır</string>
    <string name="enable_image_scale">Görüntü ölçeğini etkinleştir</string>
    <string name="no_page_gaps">Sayfalar arasında boşluk yok (kesintisiz metin)</string>
+   <string name="no_page_gap_spacing">Sayfalar arası boşluk (px)</string>
    <string name="open_books_on_page_1">1. sayfadaki kitapları açın</string>
    <string name="foreground">Ön plan</string>
    <string name="warning_this_document_has_unsaved_changes">Uyarı: bu belgede kaydedilmemiş değişiklikler var</string>

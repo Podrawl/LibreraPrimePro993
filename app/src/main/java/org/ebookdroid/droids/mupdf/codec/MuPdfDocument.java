@@ -40,7 +40,7 @@ public class MuPdfDocument extends AbstractCodecDocument {
     public static final String META_INFO_CREATIONDATE = "info:CreationDate";
     public static final String META_INFO_MODIFICATIONDATE = "info:ModDate";
     private static volatile PageCountCache pageCountCache;
-    private static final int NO_GAPS_PAGE_HEIGHT_FACTOR = 5;
+    private static final int NO_GAPS_PAGE_HEIGHT_FACTOR = 3;
     // top/bottom of the real content of each page (page units), see MuPdfPage.getBounds
     private final android.util.SparseArray<float[]> contentCrop = new android.util.SparseArray<>();
     int w, h;

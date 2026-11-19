@@ -690,6 +690,7 @@
    <string name="mix_with_other_apps_sound">他のアプリの音声とミックスする</string>
    <string name="enable_image_scale">画像の拡大縮小を有効にする</string>
    <string name="no_page_gaps">ページ間の隙間なし（連続テキスト）</string>
+   <string name="no_page_gap_spacing">ページ間の間隔（px）</string>
    <string name="open_books_on_page_1">1ページの本を開く</string>
    <string name="foreground">前景</string>
    <string name="warning_this_document_has_unsaved_changes">警告: このドキュメントには保存されていない変更があります</string>

@@ -690,6 +690,7 @@
    <string name="mix_with_other_apps_sound">Amestecă cu sunetul altor aplicații</string>
    <string name="enable_image_scale">Activați scara imaginii</string>
    <string name="no_page_gaps">Fără spații între pagini (text continuu)</string>
+   <string name="no_page_gap_spacing">Spațiu între pagini (px)</string>
    <string name="open_books_on_page_1">Cărți deschise de la pagina 1</string>
    <string name="foreground">Prim plan</string>
    <string name="warning_this_document_has_unsaved_changes">Atenție: acest document are modificări nesalvate</string>

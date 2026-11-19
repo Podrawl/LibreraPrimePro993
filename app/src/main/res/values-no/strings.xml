@@ -690,6 +690,7 @@
    <string name="mix_with_other_apps_sound">Bland med lyd fra andre apper</string>
    <string name="enable_image_scale">Aktiver bildeskala</string>
    <string name="no_page_gaps">Ingen mellomrom mellom sider (sammenhengende tekst)</string>
+   <string name="no_page_gap_spacing">Avstand mellom sidene (px)</string>
    <string name="open_books_on_page_1">Åpne bøker på side 1</string>
    <string name="foreground">Forgrunnen</string>
    <string name="warning_this_document_has_unsaved_changes">Advarsel: dette dokumentet har ulagrede endringer</string>

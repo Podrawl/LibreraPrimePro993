@@ -690,6 +690,7 @@
    <string name="mix_with_other_apps_sound">Mit dem Ton anderer Apps mischen</string>
    <string name="enable_image_scale">Bildskalierung aktivieren</string>
    <string name="no_page_gaps">Keine Lücken zwischen den Seiten (durchgehender Text)</string>
+   <string name="no_page_gap_spacing">Abstand zwischen den Seiten (px)</string>
    <string name="open_books_on_page_1">Bücher auf Seite 1 öffnen</string>
    <string name="foreground">Vordergrund</string>
    <string name="warning_this_document_has_unsaved_changes">Warnung: Dieses Dokument enthält ungespeicherte Änderungen</string>

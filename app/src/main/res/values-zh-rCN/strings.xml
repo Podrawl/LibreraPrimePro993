@@ -690,6 +690,7 @@
    <string name="mix_with_other_apps_sound">与其他应用的声音混音</string>
    <string name="enable_image_scale">启用图像缩放</string>
    <string name="no_page_gaps">页面之间无间隙（连续文本）</string>
+   <string name="no_page_gap_spacing">页面间距（px）</string>
    <string name="open_books_on_page_1">打开书本第 1 页</string>
    <string name="foreground">前景</string>
    <string name="warning_this_document_has_unsaved_changes">警告：此文档有未保存的更改</string>

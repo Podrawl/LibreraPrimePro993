@@ -111,7 +111,7 @@ public class VScrollController extends AbstractScrollController {
                 final RectF pageBounds = calcPageBounds(pageAlign, page.getAspectRatio(), width, height);
                 pageBounds.offset(0, heightAccum);
                 page.setBounds(pageBounds);
-                heightAccum += pageBounds.height() + (com.foobnix.model.AppState.get().noPageGaps ? 0 : 3);
+                heightAccum += pageBounds.height() + (com.foobnix.model.AppState.get().noPageGaps ? com.foobnix.model.AppState.get().noGapsSpacing : 3);
             }
         } else {
             float heightAccum = changedPage.getBounds(1.0f).top;
@@ -119,7 +119,7 @@ public class VScrollController extends AbstractScrollController {
                 final RectF pageBounds = calcPageBounds(pageAlign, page.getAspectRatio(), width, height);
                 pageBounds.offset(0, heightAccum);
                 page.setBounds(pageBounds);
-                heightAccum += pageBounds.height() + (com.foobnix.model.AppState.get().noPageGaps ? 0 : 3);
+                heightAccum += pageBounds.height() + (com.foobnix.model.AppState.get().noPageGaps ? com.foobnix.model.AppState.get().noGapsSpacing : 3);
             }
         }
     }

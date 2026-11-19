@@ -690,6 +690,7 @@
    <string name="mix_with_other_apps_sound">Keverés más alkalmazások hangjával</string>
    <string name="enable_image_scale">Képméretezés engedélyezése</string>
    <string name="no_page_gaps">Nincs rés az oldalak között (folyamatos szöveg)</string>
+   <string name="no_page_gap_spacing">Oldalak közötti távolság (px)</string>
    <string name="open_books_on_page_1">Nyitott könyvek az 1. oldalon</string>
    <string name="foreground">Előtér</string>
    <string name="warning_this_document_has_unsaved_changes">Figyelmeztetés: ez a dokumentum nem mentett módosításokat tartalmaz</string>

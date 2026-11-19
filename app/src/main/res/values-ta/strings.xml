@@ -690,6 +690,7 @@
    <string name="mix_with_other_apps_sound">பிற ஆப்ஸின் ஒலியுடன் கலக்கவும்</string>
    <string name="enable_image_scale">பட அளவை இயக்கு</string>
    <string name="no_page_gaps">பக்கங்களுக்கு இடையில் இடைவெளி இல்லை (தொடர் உரை)</string>
+   <string name="no_page_gap_spacing">பக்கங்களுக்கு இடையிலான இடைவெளி (px)</string>
    <string name="open_books_on_page_1">பக்கம் 1 இல் புத்தகங்களைத் திறக்கவும்</string>
    <string name="foreground">முன்புறம்</string>
    <string name="warning_this_document_has_unsaved_changes">எச்சரிக்கை: இந்த ஆவணத்தில் சேமிக்கப்படாத மாற்றங்கள் உள்ளன.</string>

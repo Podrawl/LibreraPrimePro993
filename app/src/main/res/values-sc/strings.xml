@@ -690,6 +690,7 @@
    <string name="mix_with_other_apps_sound">Mistura cun su sonu de àteras aplicatziones</string>
    <string name="enable_image_scale">Abilita s\'iscala de s\'immàgine</string>
    <string name="no_page_gaps">Sena ispàtzios intre pàginas (testu continu)</string>
+   <string name="no_page_gap_spacing">Ispàtziu intre pàginas (px)</string>
    <string name="open_books_on_page_1">Aberi sos libros in sa pàgina 1</string>
    <string name="foreground">Primu pranu</string>
    <string name="warning_this_document_has_unsaved_changes">Dae cara: custu documentu tenet modìficas non sarvadas</string>
