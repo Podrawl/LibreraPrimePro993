@@ -136,6 +136,7 @@ public class MuPdfPage extends AbstractCodecPage {
 
     private float[] calculateFz(final int width, final int height, final RectF pageSliceBounds) {
         final Matrix matrix = MatrixUtils.get();
+        matrix.postTranslate(-pageBounds.left, -pageBounds.top);
         matrix.postScale(width / pageBounds.width(), height / pageBounds.height());
         matrix.postTranslate(-pageSliceBounds.left * width, -pageSliceBounds.top * height);
         matrix.postScale(1 / pageSliceBounds.width(), 1 / pageSliceBounds.height());
@@ -194,7 +195,83 @@ public class MuPdfPage extends AbstractCodecPage {
             TempHolder.lock.unlock();
         }
 
+        if (muPdfDocument.isNoGaps()) {
+            cropToContent(box);
+        }
         return new RectF(box[0], box[1], box[2], box[3]);
+    }
+
+    /**
+     * "No gaps" mode: the page is laid out taller than the screen, and its bottom (and top) is empty
+     * space. Cut the page down to what is drawn, so the next page continues right after the last line.
+     */
+    private void cropToContent(final float[] box) {
+        try {
+            float[] crop = muPdfDocument.getContentCrop(pageNumber);
+            if (crop == null) {
+                crop = measureContent(box);
+                muPdfDocument.putContentCrop(pageNumber, crop);
+            }
+            if (crop.length == 2) {
+                box[1] = crop[0];
+                box[3] = crop[1];
+            }
+        } catch (Throwable e) {
+            LOG.e(e);
+        }
+    }
+
+    private float[] measureContent(final float[] box) {
+        final float pw = box[2] - box[0];
+        final float ph = box[3] - box[1];
+        final float[] none = new float[0];
+        if (pw <= 0 || ph <= 0 || isRecycled()) {
+            return none;
+        }
+        final int sw = 240;
+        final int sh = Math.max(1, Math.round(sw * ph / pw));
+        final float[] ctm = {sw / pw, 0, 0, sh / ph, -box[0] * sw / pw, -box[1] * sh / ph};
+        final int[] buf = new int[sw * sh];
+        final int color = MagicHelper.getBgColor();
+        renderPageSafe(muPdfDocument, pageHandle, new int[]{0, 0, sw, sh}, ctm, buf, Color.red(color), Color.green(color), Color.blue(color));
+
+        final int bg = buf[0];
+        int first = -1;
+        int last = -1;
+        for (int y = 0; y < sh && first < 0; y++) {
+            if (rowHasInk(buf, y * sw, sw, bg)) {
+                first = y;
+            }
+        }
+        if (first < 0) {
+            return none; // blank page, keep it as it is
+        }
+        for (int y = sh - 1; y >= first; y--) {
+            if (rowHasInk(buf, y * sw, sw, bg)) {
+                last = y;
+                break;
+            }
+        }
+        final float row = ph / sh;
+        final float pad = 0.2f * com.foobnix.android.utils.Dips.spToPx(BookCSS.get().fontSizeSp);
+        final float top = Math.max(0, (first - 1) * row - pad);
+        final float bottom = Math.min(ph, (last + 2) * row + pad);
+        if (bottom - top < row * 4) {
+            return none;
+        }
+        return new float[]{box[1] + top, box[1] + bottom};
+    }
+
+    private static boolean rowHasInk(final int[] buf, final int start, final int w, final int bg) {
+        for (int x = 0; x < w; x++) {
+            final int c = buf[start + x];
+            final int d = Math.abs(Color.red(c) - Color.red(bg)) + Math.abs(Color.green(c) - Color.green(bg))
+                    + Math.abs(Color.blue(c) - Color.blue(bg));
+            if (d > 30) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public BitmapRef renderSimple(final Rect viewbox, final float[] ctm) {

@@ -41,6 +41,8 @@ public class MuPdfDocument extends AbstractCodecDocument {
     public static final String META_INFO_MODIFICATIONDATE = "info:ModDate";
     private static volatile PageCountCache pageCountCache;
     private static final int NO_GAPS_PAGE_HEIGHT_FACTOR = 5;
+    // top/bottom of the real content of each page (page units), see MuPdfPage.getBounds
+    private final android.util.SparseArray<float[]> contentCrop = new android.util.SparseArray<>();
     int w, h;
     BookType bookType;
     private boolean isEpub = false;
@@ -317,6 +319,9 @@ public class MuPdfDocument extends AbstractCodecDocument {
     @Override
     public int getPageCount(int w, int h, int size) {
         this.w = w;
+        synchronized (contentCrop) {
+            contentCrop.clear();
+        }
         this.h = reflowPageHeight(h);
         int pageCountWithException = getPageCountWithException(documentHandle, w, this.h, size);
         LOG.d("MuPdfDocument,, getPageCount", w, h, size, "count", pageCountWithException);
@@ -325,6 +330,22 @@ public class MuPdfDocument extends AbstractCodecDocument {
 
     public int getW() {
         return w > 0 ? w : Dips.screenWidth();
+    }
+
+    boolean isNoGaps() {
+        return isEpub && AppState.get().noPageGaps;
+    }
+
+    float[] getContentCrop(final int page) {
+        synchronized (contentCrop) {
+            return contentCrop.get(page);
+        }
+    }
+
+    void putContentCrop(final int page, final float[] crop) {
+        synchronized (contentCrop) {
+            contentCrop.put(page, crop);
+        }
     }
 
     public int getH() {
