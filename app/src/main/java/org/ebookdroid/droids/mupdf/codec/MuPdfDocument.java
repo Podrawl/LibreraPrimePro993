@@ -374,6 +374,14 @@ public class MuPdfDocument extends AbstractCodecDocument {
             } else {
                 // Check rotation
                 info.rotation = (360 + info.rotation) % 360;
+                if (isNoGaps()) {
+                    // the page is cropped to its content: report the cropped size, as the page draws it
+                    final MuPdfPage page = MuPdfPage.createPage(this, pageNumber + 1);
+                    if (page != null) {
+                        info.height = page.getHeight();
+                        page.recycle();
+                    }
+                }
                 return info;
             }
         } finally {

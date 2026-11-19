@@ -258,7 +258,9 @@ public class DocumentModel extends ListenerProxy {
             LOG.e(e);
         }
 
-        if (pagesFile.exists()) {
+        // "no gaps" pages are cropped to their content: sizes are measured on every open and never cached
+        final boolean noGaps = com.foobnix.model.AppState.get().noPageGaps;
+        if (!noGaps && pagesFile.exists()) {
             final CodecPageInfo[] infos = pagesFile.load();
             if (infos != null && infos.length == decodeService.getPageCount()) {
                 return infos;
@@ -276,7 +278,9 @@ public class DocumentModel extends ListenerProxy {
         }
 
         // if (decodeService.isPageSizeCacheable()) {
-        pagesFile.save(infos);
+        if (!noGaps) {
+            pagesFile.save(infos);
+        }
         //}
         return infos;
     }
