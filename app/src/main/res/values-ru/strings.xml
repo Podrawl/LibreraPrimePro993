@@ -690,7 +690,7 @@
    <string name="mix_with_other_apps_sound">Смешивать со звуком других приложений</string>
    <string name="enable_image_scale">Включить масштаб изображения</string>
    <string name="no_page_gaps">Без промежутков между страницами (сплошной текст)</string>
-   <string name="no_page_gap_spacing">Расстояние между страницами (пикс.)</string>
+   <string name="no_page_gap_spacing">Сблизить страницы (пикс.)</string>
    <string name="open_books_on_page_1">Открыть книги на странице 1</string>
    <string name="foreground">Передний план</string>
    <string name="warning_this_document_has_unsaved_changes">Предупреждение: в этом документе есть несохраненные изменения</string>

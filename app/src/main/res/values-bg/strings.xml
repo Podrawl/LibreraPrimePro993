@@ -690,7 +690,7 @@
    <string name="mix_with_other_apps_sound">Смесване със звука на други приложения</string>
    <string name="enable_image_scale">Активирайте мащаба на изображението</string>
    <string name="no_page_gaps">Без празнини между страниците (непрекъснат текст)</string>
-   <string name="no_page_gap_spacing">Разстояние между страниците (пиксели)</string>
+   <string name="no_page_gap_spacing">Доближаване на страниците (пиксели)</string>
    <string name="open_books_on_page_1">Отворени книги на страница 1</string>
    <string name="foreground">Преден план</string>
    <string name="warning_this_document_has_unsaved_changes">Предупреждение: този документ има незапазени промени</string>

@@ -690,7 +690,7 @@
    <string name="mix_with_other_apps_sound">Miksuj z dźwiękiem innych aplikacji</string>
    <string name="enable_image_scale">Włącz skalę obrazu</string>
    <string name="no_page_gaps">Bez przerw między stronami (tekst ciągły)</string>
-   <string name="no_page_gap_spacing">Odstęp między stronami (px)</string>
+   <string name="no_page_gap_spacing">Zbliżenie stron (px)</string>
    <string name="open_books_on_page_1">Otwórz książki na stronie 1</string>
    <string name="foreground">Pierwszoplanowy</string>
    <string name="warning_this_document_has_unsaved_changes">Ostrzeżenie: ten dokument zawiera niezapisane zmiany</string>

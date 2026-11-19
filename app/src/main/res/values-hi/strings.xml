@@ -690,7 +690,7 @@
    <string name="mix_with_other_apps_sound">अन्य ऐप्स की ध्वनि के साथ मिलाएँ</string>
    <string name="enable_image_scale">छवि स्केल सक्षम करें</string>
    <string name="no_page_gaps">पृष्ठों के बीच कोई अंतर नहीं (निरंतर पाठ)</string>
-   <string name="no_page_gap_spacing">पृष्ठों के बीच की दूरी (px)</string>
+   <string name="no_page_gap_spacing">पृष्ठों को पास लाएँ (px)</string>
    <string name="open_books_on_page_1">पृष्ठ 1 पर खुली किताबें</string>
    <string name="foreground">अग्रभूमि</string>
    <string name="warning_this_document_has_unsaved_changes">चेतावनी: इस दस्तावेज़ में सहेजे नहीं गए परिवर्तन हैं</string>

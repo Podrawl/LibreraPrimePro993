@@ -690,7 +690,7 @@
    <string name="mix_with_other_apps_sound">Maišyti su kitų programų garsu</string>
    <string name="enable_image_scale">Įjungti vaizdo mastelį</string>
    <string name="no_page_gaps">Be tarpų tarp puslapių (ištisinis tekstas)</string>
-   <string name="no_page_gap_spacing">Tarpas tarp puslapių (px)</string>
+   <string name="no_page_gap_spacing">Puslapių suglaudinimas (px)</string>
    <string name="open_books_on_page_1">Atidaryti knygas 1 puslapyje</string>
    <string name="foreground">Priekinis planas</string>
    <string name="warning_this_document_has_unsaved_changes">Įspėjimas: šiame dokumente yra neišsaugotų pakeitimų</string>

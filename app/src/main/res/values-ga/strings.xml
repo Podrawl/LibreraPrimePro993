@@ -690,7 +690,7 @@
    <string name="mix_with_other_apps_sound">Measc le fuaim aipeanna eile</string>
    <string name="enable_image_scale">Chumasú scála íomhá</string>
    <string name="no_page_gaps">Gan bearnaí idir leathanaigh (téacs leanúnach)</string>
-   <string name="no_page_gap_spacing">Spás idir leathanaigh (px)</string>
+   <string name="no_page_gap_spacing">Tabhair na leathanaigh níos gaire (px)</string>
    <string name="open_books_on_page_1">Leabhair a oscailt ar leathanach 1</string>
    <string name="foreground">Sa tulra</string>
    <string name="warning_this_document_has_unsaved_changes">Rabhadh: tá athruithe neamhshábháilte sa cháipéis seo</string>

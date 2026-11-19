@@ -690,7 +690,7 @@
    <string name="mix_with_other_apps_sound">Mengen met het geluid van andere apps</string>
    <string name="enable_image_scale">Schakel afbeeldingsschaal in</string>
    <string name="no_page_gaps">Geen ruimte tussen pagina\'s (doorlopende tekst)</string>
-   <string name="no_page_gap_spacing">Ruimte tussen pagina\'s (px)</string>
+   <string name="no_page_gap_spacing">Pagina\'s dichter bij elkaar (px)</string>
    <string name="open_books_on_page_1">Open boeken op pagina 1</string>
    <string name="foreground">Voorgrond</string>
    <string name="warning_this_document_has_unsaved_changes">Waarschuwing: dit document bevat niet-opgeslagen wijzigingen</string>

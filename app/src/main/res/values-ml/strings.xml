@@ -690,7 +690,7 @@
    <string name="mix_with_other_apps_sound">മറ്റ് ആപ്പുകളുടെ ശബ്ദവുമായി ചേർക്കുക</string>
    <string name="enable_image_scale">ഇമേജ് സ്കെയിൽ പ്രാപ്തമാക്കുക</string>
    <string name="no_page_gaps">പേജുകൾക്കിടയിൽ വിടവില്ല (തുടർച്ചയായ വാചകം)</string>
-   <string name="no_page_gap_spacing">പേജുകൾ തമ്മിലുള്ള ഇടം (px)</string>
+   <string name="no_page_gap_spacing">പേജുകൾ അടുപ്പിക്കുക (px)</string>
    <string name="open_books_on_page_1">പേജ് 1-ൽ പുസ്തകങ്ങൾ തുറക്കുക</string>
    <string name="foreground">മുൻഭാഗം</string>
    <string name="warning_this_document_has_unsaved_changes">മുന്നറിയിപ്പ്: ഈ പ്രമാണത്തിൽ സംരക്ഷിക്കാത്ത മാറ്റങ്ങളുണ്ട്.</string>

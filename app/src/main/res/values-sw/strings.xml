@@ -690,7 +690,7 @@
    <string name="mix_with_other_apps_sound">Changanya na sauti ya programu nyingine</string>
    <string name="enable_image_scale">Wezesha kiwango cha picha</string>
    <string name="no_page_gaps">Bila mapengo kati ya kurasa (maandishi endelevu)</string>
-   <string name="no_page_gap_spacing">Nafasi kati ya kurasa (px)</string>
+   <string name="no_page_gap_spacing">Sogeza kurasa karibu (px)</string>
    <string name="open_books_on_page_1">Fungua vitabu kwenye ukurasa wa 1</string>
    <string name="foreground">Mbele</string>
    <string name="warning_this_document_has_unsaved_changes">Onyo: hati hii ina mabadiliko ambayo hayajahifadhiwa</string>

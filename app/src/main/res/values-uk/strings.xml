@@ -690,7 +690,7 @@
    <string name="mix_with_other_apps_sound">Змішувати зі звуком інших застосунків</string>
    <string name="enable_image_scale">Включити масштаб зображення</string>
    <string name="no_page_gaps">Без проміжків між сторінками (суцільний текст)</string>
-   <string name="no_page_gap_spacing">Відстань між сторінками (пікс.)</string>
+   <string name="no_page_gap_spacing">Зблизити сторінки (пікс.)</string>
    <string name="open_books_on_page_1">Відкрити книги на сторінці 1</string>
    <string name="foreground">Передній план</string>
    <string name="warning_this_document_has_unsaved_changes">Попередження: у цьому документі є незбережені зміни</string>

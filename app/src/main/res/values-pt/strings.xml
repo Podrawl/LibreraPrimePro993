@@ -690,7 +690,7 @@
    <string name="mix_with_other_apps_sound">Misturar com o som de outros apps</string>
    <string name="enable_image_scale">Ativar escala de imagem</string>
    <string name="no_page_gaps">Sem espaço entre páginas (texto contínuo)</string>
-   <string name="no_page_gap_spacing">Espaço entre páginas (px)</string>
+   <string name="no_page_gap_spacing">Aproximar as páginas (px)</string>
    <string name="open_books_on_page_1">Livros abertos na página 1</string>
    <string name="foreground">Primeiro plano</string>
    <string name="warning_this_document_has_unsaved_changes">Aviso: este documento contém alterações não salvas.</string>

@@ -690,7 +690,7 @@
    <string name="mix_with_other_apps_sound">المزج مع صوت التطبيقات الأخرى</string>
    <string name="enable_image_scale">تمكين مقياس الصورة</string>
    <string name="no_page_gaps">بدون فراغات بين الصفحات (نص متواصل)</string>
-   <string name="no_page_gap_spacing">المسافة بين الصفحات (بكسل)</string>
+   <string name="no_page_gap_spacing">تقريب الصفحات من بعضها (بكسل)</string>
    <string name="open_books_on_page_1">افتح الكتب في الصفحة 1</string>
    <string name="foreground">المقدمة</string>
    <string name="warning_this_document_has_unsaved_changes">تحذير: هذا المستند يحتوي على تغييرات غير محفوظة</string>

@@ -690,7 +690,7 @@
    <string name="mix_with_other_apps_sound">Змешваць з гукам іншых праграм</string>
    <string name="enable_image_scale">Уключыць маштаб выявы</string>
    <string name="no_page_gaps">Без прабелаў паміж старонкамі (бесперапынны тэкст)</string>
-   <string name="no_page_gap_spacing">Адлегласць паміж старонкамі (пікселі)</string>
+   <string name="no_page_gap_spacing">Збліжэнне старонак (пікселі)</string>
    <string name="open_books_on_page_1">Адкрытыя кнігі на старонцы 1</string>
    <string name="foreground">Пярэдні план</string>
    <string name="warning_this_document_has_unsaved_changes">Папярэджанне: у гэтым дакуменце ёсць незахаваныя змены</string>
