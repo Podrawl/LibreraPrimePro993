@@ -56,6 +56,17 @@
         android:usesCleartextTraffic="true"
         android:vmSafeMode="${appSafeMode}">
 
+        <!-- MIUI / Huawei / Oppo / Vivo only draw into the camera cut-out of an app that says so -->
+        <meta-data
+            android:name="android.notch_support"
+            android:value="true" />
+        <meta-data
+            android:name="notch.config"
+            android:value="portrait|landscape" />
+        <meta-data
+            android:name="android.max_aspect"
+            android:value="2.4" />
+
         <meta-data
             android:name="android.webkit.WebView.MetricsOptOut"
             android:value="true" />
