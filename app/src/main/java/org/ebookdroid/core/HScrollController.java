@@ -94,7 +94,7 @@ public class HScrollController extends AbstractScrollController {
                 final RectF pageBounds = calcPageBounds(pageAlign, page.getAspectRatio(), width, height);
                 pageBounds.offset(widthAccum, 0);
                 page.setBounds(pageBounds);
-                widthAccum += pageBounds.width() + 3;
+                widthAccum += pageBounds.width() + (com.foobnix.model.AppState.get().noPageGaps ? 0 : 3);
                 
             }
         } else {
@@ -103,7 +103,7 @@ public class HScrollController extends AbstractScrollController {
                 final RectF pageBounds = calcPageBounds(pageAlign, page.getAspectRatio(), width, height);
                 pageBounds.offset(widthAccum, 0);
                 page.setBounds(pageBounds);
-                widthAccum += pageBounds.width() + 3;
+                widthAccum += pageBounds.width() + (com.foobnix.model.AppState.get().noPageGaps ? 0 : 3);
             }
         }
     }
