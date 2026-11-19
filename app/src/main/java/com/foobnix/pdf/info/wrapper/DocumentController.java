@@ -438,10 +438,9 @@ public abstract class DocumentController {
 
     public static void showFullScreenPopup(Activity a, View v, IntegerResponse response, int currentMode) {
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && a.getWindow()
-                                                               .getDecorView()
-                                                               .getRootWindowInsets()
-                                                               .getDisplayCutout() != null) {
+        // Offered whenever the system has cut-outs at all: some vendors (MIUI) report none to
+        // a window they have boxed off, which hid the choice from the very screen that needed it.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             List<Integer>
                     ids =
                     Arrays.asList(AppState.FULL_SCREEN_FULLSCREEN_CUTOUT, AppState.FULL_SCREEN_FULLSCREEN, AppState.FULL_SCREEN_NORMAL);
@@ -454,7 +453,6 @@ public abstract class DocumentController {
                 }
 
                 if (id == AppState.FULL_SCREEN_FULLSCREEN_CUTOUT && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    LOG.d("getDisplayCutout", a.getWindow().getDecorView().getRootWindowInsets().getDisplayCutout());
                     // if (getActivity().getWindow().getDecorView().getRootWindowInsets().getDisplayCutout() != null) {
                     popup.getMenu()
                          .add(DocumentController.getFullScreenName(a, id))
