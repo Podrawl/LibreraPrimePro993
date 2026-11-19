@@ -18,6 +18,7 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.graphics.PointF;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
 import android.graphics.Color;
 import android.graphics.Rect;
@@ -520,6 +521,20 @@ public abstract class DocumentController {
                               SystemBarStyle.dark(barColor));
             a.getWindow().getDecorView().setTag(R.id.navigationBarPaint, barColor);
         }
+        // The window itself always reaches into the camera's cut-out, as the system's own
+        // default would not do in landscape: what stays clear of it is the page's affair
+        // (keptClearOf), and the strip it leaves is painted below rather than left to show
+        // the window's grey.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            a.getWindow().getAttributes().layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+            a.getWindow().setAttributes(a.getWindow().getAttributes());
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            a.getWindow().getAttributes().layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            a.getWindow().setAttributes(a.getWindow().getAttributes());
+        }
+        a.getWindow().setBackgroundDrawable(new ColorDrawable(barColor));
         // From Android 10 on, the style above leaves the bar clear and lets the system put its
         // own scrim over whatever shows through. The colour is set here instead, and the scrim
         // turned off, so the strip is the app's colour under buttons and under a gesture bar
@@ -537,6 +552,7 @@ public abstract class DocumentController {
             ViewCompat.setOnApplyWindowInsetsListener(parentParent, (v, windowInsets) -> {
                 Insets insets = keptClearOf(a, windowInsets);
                 final int stripColor = stripColor(a, barColor);
+                a.getWindow().setBackgroundDrawable(new ColorDrawable(stripColor));
 
                 ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) v.getLayoutParams();
                 // Where the chrome floats it carries the bars itself, and the page runs
