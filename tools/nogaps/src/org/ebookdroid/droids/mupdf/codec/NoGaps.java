@@ -165,7 +165,7 @@ public final class NoGaps {
     }
 
     public static float gap() {
-        return enabled ? -join : 3f;
+        return (enabled ? 0f : 3f) - join;
     }
 
     public static boolean exists(PageCacheFile f) {

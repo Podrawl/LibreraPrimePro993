@@ -88,6 +88,10 @@ rw('org/ebookdroid/core/VScrollController.smali',lambda s:s.replace('''    const
 
     move-result v2
 '''%NG,1))
+def asp(s):
+    assert s.count('0x43000000    # 128.0f')==2
+    return s.replace('0x43000000    # 128.0f','0x47800000    # 65536.0f')
+rw('org/ebookdroid/core/Page.smali',asp)
 def dm(s):
     s=s.replace('invoke-virtual {v0}, Lorg/ebookdroid/common/cache/PageCacheFile;->exists()Z','invoke-static {v0}, %s->exists(Lorg/ebookdroid/common/cache/PageCacheFile;)Z'%NG)
     s=s.replace('invoke-virtual {v0, p2}, Lorg/ebookdroid/common/cache/PageCacheFile;->save([Lorg/ebookdroid/core/codec/CodecPageInfo;)V','invoke-static {v0, p2}, %s->save(Lorg/ebookdroid/common/cache/PageCacheFile;[Lorg/ebookdroid/core/codec/CodecPageInfo;)V'%NG)
