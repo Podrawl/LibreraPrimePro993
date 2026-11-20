@@ -1,0 +1,103 @@
+import sys
+B=sys.argv[1].rstrip('/')+'/smali/'
+def rw(p,f):
+    s=open(B+p).read(); n=f(s)
+    assert n!=s,p
+    open(B+p,'w').write(n)
+NG='Lorg/ebookdroid/droids/mupdf/codec/NoGaps;'
+PK='org/ebookdroid/droids/mupdf/codec/'
+def page(s):
+    s=s.replace('.field private volatile pageHandle:J','.field volatile pageHandle:J')
+    s=s.replace('.field private pageNumber:I','.field pageNumber:I')
+    s=s.replace('.method private static renderPageSafe','.method static renderPageSafe')
+    a='''    invoke-direct {v1, v2, v3, v4, v0}, Landroid/graphics/RectF;-><init>(FFFF)V
+
+    return-object v1'''
+    assert a in s
+    s=s.replace(a,'''    invoke-direct {v1, v2, v3, v4, v0}, Landroid/graphics/RectF;-><init>(FFFF)V
+
+    invoke-static {p0, v1}, %s->crop(Lorg/ebookdroid/droids/mupdf/codec/MuPdfPage;Landroid/graphics/RectF;)V
+
+    return-object v1'''%NG,1)
+    a='''    int-to-float p1, p1
+
+    .line 139
+    iget-object v1, p0, Lorg/ebookdroid/droids/mupdf/codec/MuPdfPage;->pageBounds:Landroid/graphics/RectF;
+'''
+    assert a in s
+    s=s.replace(a,'''    int-to-float p1, p1
+
+    iget-object v1, p0, Lorg/ebookdroid/droids/mupdf/codec/MuPdfPage;->pageBounds:Landroid/graphics/RectF;
+
+    iget v2, v1, Landroid/graphics/RectF;->left:F
+
+    neg-float v2, v2
+
+    iget v1, v1, Landroid/graphics/RectF;->top:F
+
+    neg-float v1, v1
+
+    invoke-virtual {v0, v2, v1}, Landroid/graphics/Matrix;->postTranslate(FF)Z
+
+    .line 139
+    iget-object v1, p0, Lorg/ebookdroid/droids/mupdf/codec/MuPdfPage;->pageBounds:Landroid/graphics/RectF;
+''',1)
+    return s
+rw(PK+'MuPdfPage.smali',page)
+def doc(s):
+    s=s.replace('''.method public getPageCount(III)I
+    .locals 6
+
+''','''.method public getPageCount(III)I
+    .locals 6
+
+    iget-boolean v0, p0, Lorg/ebookdroid/droids/mupdf/codec/MuPdfDocument;->isEpub:Z
+
+    invoke-static {p2, v0}, %s->height(IZ)I
+
+    move-result p2
+
+    invoke-static {}, %s->clear()V
+
+'''%(NG,NG),1)
+    s=s.replace('''.method public getPageInfo(I)Lorg/ebookdroid/core/codec/CodecPageInfo;
+    .locals 3
+''','''.method public getPageInfo(I)Lorg/ebookdroid/core/codec/CodecPageInfo;
+    .locals 4
+
+    move v3, p1
+''',1)
+    old='''    invoke-virtual {p1}, Ljava/util/concurrent/locks/ReentrantLock;->unlock()V
+
+    return-object v0
+
+    :catchall_0'''
+    assert old in s
+    return s.replace(old,'''    invoke-virtual {p1}, Ljava/util/concurrent/locks/ReentrantLock;->unlock()V
+
+    iget-boolean p1, p0, Lorg/ebookdroid/droids/mupdf/codec/MuPdfDocument;->isEpub:Z
+
+    invoke-static {p0, v0, v3, p1}, %s->fixInfo(Lorg/ebookdroid/droids/mupdf/codec/MuPdfDocument;Lorg/ebookdroid/core/codec/CodecPageInfo;IZ)V
+
+    return-object v0
+
+    :catchall_0'''%NG,1)
+rw(PK+'MuPdfDocument.smali',doc)
+rw('org/ebookdroid/core/VScrollController.smali',lambda s:s.replace('''    const/high16 v2, 0x40400000    # 3.0f
+''','''    invoke-static {}, %s->gap()F
+
+    move-result v2
+'''%NG,1))
+def dm(s):
+    s=s.replace('invoke-virtual {v0}, Lorg/ebookdroid/common/cache/PageCacheFile;->exists()Z','invoke-static {v0}, %s->exists(Lorg/ebookdroid/common/cache/PageCacheFile;)Z'%NG)
+    s=s.replace('invoke-virtual {v0, p2}, Lorg/ebookdroid/common/cache/PageCacheFile;->save([Lorg/ebookdroid/core/codec/CodecPageInfo;)V','invoke-static {v0, p2}, %s->save(Lorg/ebookdroid/common/cache/PageCacheFile;[Lorg/ebookdroid/core/codec/CodecPageInfo;)V'%NG)
+    return s
+rw('org/ebookdroid/core/models/DocumentModel.smali',dm)
+def hook(p,start,call):
+    def f(s):
+        i=s.index(start); j=s.index('.locals',i); k=s.index('\n',j)
+        return s[:k+1]+'\n    invoke-static {}, %s->%s()V\n'%(NG,call)+s[k+1:]
+    rw(p,f)
+hook('org/ebookdroid/ui/viewer/VerticalViewActivity.smali','.method public onCreate(Landroid/os/Bundle;)V','enter')
+hook('org/ebookdroid/ui/viewer/VerticalViewActivity.smali','.method protected onDestroy()V','leave')
+hook('com/foobnix/pdf/search/activity/HorizontalViewActivity.smali','.method protected onCreate(Landroid/os/Bundle;)V','leave')

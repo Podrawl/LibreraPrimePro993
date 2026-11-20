@@ -23,34 +23,44 @@ jobs:
           ls -la ../dexout
       - name: Download apktool
         run: curl -sL -o apktool.jar https://github.com/iBotPeaches/Apktool/releases/download/v2.9.3/apktool_2.9.3.jar
+      - name: Extract real APK and decode
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq p7zip-full >/dev/null
+          mkdir real && cd real && 7z x -y ../Librera.Pro-9.4.8-real.7z >/dev/null && cd ..
+          find real -maxdepth 2 | head -20
+          APK=$(find real -name '*.apk' | head -1); echo "APK=$APK"
+          ls -la "$APK"
+          cp "$APK" orig.apk
+          unzip -l orig.apk | grep -E "dex|arsc|AndroidManifest|\.so|META-INF/[A-Z]"
+          java -jar apktool.jar d -r -f -o src orig.apk
+          cp -r src plainsrc
+          python3 tools/patch.py src
       - name: Build
         run: |
-          build() { # $1 src dir, $2 output name, $3 extra dex or empty
+          build() {
             java -jar apktool.jar b $1 -o u_$2.apk
             python3 - $2 $3 <<'PY'
           import zipfile,re,sys
           name=sys.argv[1]; extra=len(sys.argv)>2
           src=zipfile.ZipFile('u_%s.apk'%name)
           out=zipfile.ZipFile('r_%s.apk'%name,'w')
+          names=src.namelist()
+          nd=len([n for n in names if re.match(r'classes\d*\.dex$',n)])
           for i in src.infolist():
               n=i.filename
               if re.match(r'META-INF/[^/]+\.(SF|RSA|DSA|EC)$',n) or n=='META-INF/MANIFEST.MF': continue
               store = n=='resources.arsc' or n.endswith('.so')
               out.writestr(n,src.read(n),zipfile.ZIP_STORED if store else zipfile.ZIP_DEFLATED)
-          if extra: out.writestr('classes4.dex',open('dexout/classes.dex','rb').read(),zipfile.ZIP_DEFLATED)
+          if extra: out.writestr('classes%d.dex'%(nd+1),open('dexout/classes.dex','rb').read(),zipfile.ZIP_DEFLATED)
           out.close()
           PY
             $BT/zipalign -p -f 4 r_$2.apk a_$2.apk
             $BT/apksigner sign --ks tools/podrawl.jks --ks-pass pass:podrawl123 --key-pass pass:podrawl123 --out $2.apk a_$2.apk
             $BT/apksigner verify $2.apk && echo VERIFIED $2
           }
-          build decoded_src Librera-9.4.8-continuous extra
-          mkdir plain && git archive origin/decoded decoded_src | tar -x -C plain
-          build plain/decoded_src Librera-9.4.8-plain
-          for f in Librera-9.4.8-continuous.apk; do
-            unzip -l $f | grep -E "dex|arsc|AndroidManifest|\.so" 
-            $BT/aapt2 dump badging $f 2>&1 | head -12
-          done
+          build src Librera-9.4.8-continuous extra
+          build plainsrc Librera-9.4.8-plain
+          unzip -l Librera-9.4.8-continuous.apk | grep -E "dex|arsc|AndroidManifest|\.so"
       - uses: actions/upload-artifact@v4
         with:
           name: Librera-9.4.8
