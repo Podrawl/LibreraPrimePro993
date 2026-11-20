@@ -67,6 +67,23 @@ def doc(s):
 
     move v3, p1
 ''',1)
+    u='''.method public getUnifiedPageInfo()Lorg/ebookdroid/core/codec/CodecPageInfo;
+    .locals 3
+'''
+    assert u in s
+    s=s.replace(u,u+'''
+    invoke-static {}, %s->unified()Z
+
+    move-result v0
+
+    if-nez v0, :ng_unified
+
+    const/4 v0, 0x0
+
+    return-object v0
+
+    :ng_unified
+'''%NG,1)
     old='''    invoke-virtual {p1}, Ljava/util/concurrent/locks/ReentrantLock;->unlock()V
 
     return-object v0

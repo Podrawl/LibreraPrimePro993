@@ -164,6 +164,11 @@ public final class NoGaps {
         return enabled && epub ? h * HEIGHT_FACTOR : h;
     }
 
+    /** Unified (same size for all pages) layout is only valid when pages are not cropped. */
+    public static boolean unified() {
+        return !enabled;
+    }
+
     public static float gap() {
         return (enabled ? 0f : 3f) - join;
     }
