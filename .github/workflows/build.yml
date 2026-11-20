@@ -40,7 +40,7 @@ jobs:
           # 1. assemble only the patched classes into a small dex
           cp -r src patchsrc
           cd patchsrc
-          rm -rf smali_classes2 smali_classes3 smali_classes4 unknown kotlin assets lib original
+          rm -rf smali_classes2 smali_classes3 smali_classes4
           for d in smali; do
             find $d -name '*.smali' | grep -vE "org/ebookdroid/droids/mupdf/codec/MuPdfPage\.smali|org/ebookdroid/droids/mupdf/codec/MuPdfDocument\.smali|org/ebookdroid/core/VScrollController\.smali|org/ebookdroid/core/models/DocumentModel\.smali|org/ebookdroid/ui/viewer/VerticalViewActivity\.smali|search/activity/HorizontalViewActivity\.smali" | xargs rm -f
           done
