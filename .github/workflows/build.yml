@@ -35,32 +35,50 @@ jobs:
           java -jar apktool.jar d -r -f -o src orig.apk
           cp -r src plainsrc
           python3 tools/patch.py src
-      - name: Build
+      - name: Build (original dex files stay untouched)
         run: |
+          # 1. assemble only the patched classes into a small dex
+          cp -r src patchsrc
+          cd patchsrc
+          rm -rf smali_classes2 smali_classes3 smali_classes4 unknown kotlin assets lib original
+          for d in smali; do
+            find $d -name '*.smali' | grep -vE "org/ebookdroid/droids/mupdf/codec/MuPdfPage\.smali|org/ebookdroid/droids/mupdf/codec/MuPdfDocument\.smali|org/ebookdroid/core/VScrollController\.smali|org/ebookdroid/core/models/DocumentModel\.smali|org/ebookdroid/ui/viewer/VerticalViewActivity\.smali|search/activity/HorizontalViewActivity\.smali" | xargs rm -f
+          done
+          find smali -name '*.smali' | wc -l
+          cd ..
+          java -jar apktool.jar b patchsrc -o patch.apk
+          unzip -o -q patch.apk classes.dex -d patchdex
+          ls -la patchdex
+          # 2. repack the ORIGINAL apk entry by entry, patched dex first
           build() {
-            java -jar apktool.jar b $1 -o u_$2.apk
-            python3 - $2 $3 <<'PY'
+            python3 - $1 $2 <<'PY'
           import zipfile,re,sys
-          name=sys.argv[1]; extra=len(sys.argv)>2
-          src=zipfile.ZipFile('u_%s.apk'%name)
+          name=sys.argv[1]; extra=sys.argv[2]=='extra'
+          src=zipfile.ZipFile('orig.apk')
           out=zipfile.ZipFile('r_%s.apk'%name,'w')
-          names=src.namelist()
-          nd=len([n for n in names if re.match(r'classes\d*\.dex$',n)])
+          dexes=sorted([n for n in src.namelist() if re.match(r'classes\d*\.dex$',n)],key=lambda n:int(re.findall(r'\d+',n)[0]) if re.findall(r'\d+',n) else 1)
+          print(dexes)
+          def newname(k): return 'classes.dex' if k==1 else 'classes%d.dex'%k
           for i in src.infolist():
               n=i.filename
               if re.match(r'META-INF/[^/]+\.(SF|RSA|DSA|EC)$',n) or n=='META-INF/MANIFEST.MF': continue
-              store = n=='resources.arsc' or n.endswith('.so')
-              out.writestr(n,src.read(n),zipfile.ZIP_STORED if store else zipfile.ZIP_DEFLATED)
-          if extra: out.writestr('classes%d.dex'%(nd+1),open('dexout/classes.dex','rb').read(),zipfile.ZIP_DEFLATED)
+              if n in dexes:
+                  k=dexes.index(n)+1
+                  if extra: k+=1
+                  out.writestr(newname(k),src.read(n),zipfile.ZIP_DEFLATED); continue
+              out.writestr(i.filename,src.read(n),i.compress_type)
+          if extra:
+              out.writestr('classes.dex',open('patchdex/classes.dex','rb').read(),zipfile.ZIP_DEFLATED)
+              out.writestr(newname(len(dexes)+2),open('dexout/classes.dex','rb').read(),zipfile.ZIP_DEFLATED)
           out.close()
           PY
-            $BT/zipalign -p -f 4 r_$2.apk a_$2.apk
-            $BT/apksigner sign --ks tools/podrawl.jks --ks-pass pass:podrawl123 --key-pass pass:podrawl123 --out $2.apk a_$2.apk
-            $BT/apksigner verify $2.apk && echo VERIFIED $2
+            $BT/zipalign -p -f 4 r_$1.apk a_$1.apk
+            $BT/apksigner sign --ks tools/podrawl.jks --ks-pass pass:podrawl123 --key-pass pass:podrawl123 --out $1.apk a_$1.apk
+            $BT/apksigner verify $1.apk && echo VERIFIED $1
           }
-          build src Librera-9.4.8-continuous extra
-          build plainsrc Librera-9.4.8-plain
-          unzip -l Librera-9.4.8-continuous.apk | grep -E "dex|arsc|AndroidManifest|\.so"
+          build Librera-9.4.8-continuous extra
+          build Librera-9.4.8-plain plain
+          unzip -v Librera-9.4.8-continuous.apk | grep -E "dex|arsc|Manifest|\.so"
       - uses: actions/upload-artifact@v4
         with:
           name: Librera-9.4.8
