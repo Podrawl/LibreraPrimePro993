@@ -22,8 +22,8 @@ jobs:
           # find dir holding classes.dex
           D=$(dirname "$(find . -name classes.dex | head -1)")
           echo "root=$D"
-          cd "$D" && zip -qr ../../base.apk . -x '.*' && cd - >/dev/null
-          cd ..
+          (cd "$D" && zip -qr "$GITHUB_WORKSPACE/base.apk" . -x '.*')
+          cd "$GITHUB_WORKSPACE"
           curl -sL -o apktool.jar https://github.com/iBotPeaches/Apktool/releases/download/v2.9.3/apktool_2.9.3.jar
           java -jar apktool.jar d -r -f -o src base.apk
           ls src; ls src | grep smali
