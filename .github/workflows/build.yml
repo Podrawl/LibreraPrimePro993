@@ -42,7 +42,7 @@ jobs:
           cd patchsrc
           rm -rf smali_classes2 smali_classes3 smali_classes4
           for d in smali; do
-            find $d -name '*.smali' | grep -vE "org/ebookdroid/droids/mupdf/codec/MuPdfPage\.smali|org/ebookdroid/droids/mupdf/codec/MuPdfDocument\.smali|org/ebookdroid/core/VScrollController\.smali|org/ebookdroid/core/models/DocumentModel\.smali|org/ebookdroid/ui/viewer/VerticalViewActivity\.smali|search/activity/HorizontalViewActivity\.smali|view/DragingDialogs\$37\.smali|view/DragingDialogs\$39\.smali" | xargs rm -f
+            find $d -name '*.smali' | grep -vF -e 'mupdf/codec/MuPdfPage.smali' -e 'mupdf/codec/MuPdfDocument.smali' -e 'core/VScrollController.smali' -e 'models/DocumentModel.smali' -e 'viewer/VerticalViewActivity.smali' -e 'activity/HorizontalViewActivity.smali' -e 'view/DragingDialogs$37.smali' -e 'view/DragingDialogs$39.smali' | xargs -d '\n' rm -f
           done
           find smali -name '*.smali' | wc -l
           cd ..
