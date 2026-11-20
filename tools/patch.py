@@ -128,3 +128,24 @@ def rd(s):
 
     return-object v16'''%NG,1)
 rw('com/foobnix/pdf/info/view/DragingDialogs$39.smali',rd)
+
+def ah(s):
+    a='''    invoke-static {v0}, Lcom/foobnix/android/utils/Objects;->hashCode([Ljava/lang/Object;)I
+
+    move-result v0
+
+    return v0
+.end method'''
+    i=s.index('.method public static appHash()I')
+    j=s.index(a,i)
+    return s[:j]+'''    invoke-static {v0}, Lcom/foobnix/android/utils/Objects;->hashCode([Ljava/lang/Object;)I
+
+    move-result v0
+
+    invoke-static {v0}, %s->mix(I)I
+
+    move-result v0
+
+    return v0
+.end method'''%NG+s[j+len(a):]
+rw('com/foobnix/android/utils/Objects.smali',ah)

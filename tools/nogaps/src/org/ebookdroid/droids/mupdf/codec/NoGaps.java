@@ -21,6 +21,12 @@ import org.ebookdroid.core.codec.CodecPageInfo;
 public final class NoGaps {
     private static final int HEIGHT_FACTOR = 2;
     public static volatile boolean enabled;
+    private static volatile boolean pref = true;
+
+    /** Folded into the app's settings hash so that changing the option asks to apply and reload the book. */
+    public static int mix(int h) {
+        return h * 31 + (pref ? 1 : 0);
+    }
     private static final HashMap<Integer, float[]> CROPS = new HashMap<Integer, float[]>();
 
     private NoGaps() {
@@ -37,6 +43,7 @@ public final class NoGaps {
         } catch (Throwable e) {
             e.printStackTrace();
         }
+        pref = on;
         enabled = on;
     }
 
@@ -90,6 +97,7 @@ public final class NoGaps {
             cb.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
                 @Override
                 public void onCheckedChanged(CompoundButton b, boolean checked) {
+                    pref = checked;
                     prefs(ctx).edit().putBoolean("on", checked).apply();
                 }
             });
@@ -178,7 +186,7 @@ public final class NoGaps {
         if (pw <= 0 || ph <= 0 || page.isRecycled()) {
             return none;
         }
-        int sw = 240;
+        int sw = 400;
         int sh = Math.max(1, Math.round(sw * ph / pw));
         float[] ctm = {sw / pw, 0, 0, sh / ph, -box.left * sw / pw, -box.top * sh / ph};
         int[] buf = new int[sw * sh];
@@ -186,26 +194,44 @@ public final class NoGaps {
         MuPdfPage.renderPageSafe(page.muPdfDocument, page.pageHandle, new int[]{0, 0, sw, sh}, ctm, buf,
                 Color.red(color), Color.green(color), Color.blue(color));
         int bg = buf[0];
-        int first = -1;
-        int last = -1;
-        for (int y = 0; y < sh && first < 0; y++) {
+        java.util.ArrayList<int[]> lines = new java.util.ArrayList<int[]>();
+        int y = 0;
+        while (y < sh) {
             if (ink(buf, y * sw, sw, bg)) {
-                first = y;
+                int st = y;
+                while (y < sh && ink(buf, y * sw, sw, bg)) {
+                    y++;
+                }
+                lines.add(new int[]{st, y - 1});
+            } else {
+                y++;
             }
         }
-        if (first < 0) {
+        if (lines.isEmpty()) {
             return none;
         }
-        for (int y = sh - 1; y >= first; y--) {
-            if (ink(buf, y * sw, sw, bg)) {
-                last = y;
-                break;
-            }
-        }
         float row = ph / sh;
-        float pad = 0.2f * Dips.spToPx(BookCSS.get().fontSizeSp);
-        float top = Math.max(0, (first - 1) * row - pad);
-        float bottom = Math.min(ph, (last + 2) * row + pad);
+        float half = 0;
+        if (lines.size() >= 3) {
+            int n = lines.size();
+            int[] pitch = new int[n - 1];
+            int[] heights = new int[n];
+            for (int i = 0; i < n; i++) {
+                heights[i] = lines.get(i)[1] - lines.get(i)[0] + 1;
+                if (i < n - 1) {
+                    pitch[i] = lines.get(i + 1)[0] - lines.get(i)[0];
+                }
+            }
+            java.util.Arrays.sort(pitch);
+            java.util.Arrays.sort(heights);
+            int p = pitch[pitch.length / 2];
+            int h = heights[(heights.length * 3) / 4];
+            half = Math.max(0, (p - h) / 2f);
+        }
+        float first = lines.get(0)[0];
+        float last = lines.get(lines.size() - 1)[1] + 1;
+        float top = Math.max(0, (first - half) * row);
+        float bottom = Math.min(ph, (last + half) * row);
         if (bottom - top < row * 4) {
             return none;
         }
