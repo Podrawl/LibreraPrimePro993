@@ -41,7 +41,7 @@ public final class NoGaps {
     }
 
     private static CheckBox firstCheckBox(View v) {
-        if (v instanceof CheckBox) {
+        if (v instanceof CheckBox && v.getVisibility() == View.VISIBLE) {
             return (CheckBox) v;
         }
         if (v instanceof ViewGroup) {
@@ -64,7 +64,20 @@ public final class NoGaps {
                 return;
             }
             final Context ctx = ref.getContext();
+            View anchor = ref;
             ViewGroup parent = (ViewGroup) ref.getParent();
+            while (parent != null && !(parent instanceof android.widget.LinearLayout
+                    && ((android.widget.LinearLayout) parent).getOrientation() == android.widget.LinearLayout.VERTICAL)) {
+                anchor = parent;
+                parent = parent.getParent() instanceof ViewGroup ? (ViewGroup) parent.getParent() : null;
+            }
+            if (parent == null) {
+                anchor = ref;
+                parent = (ViewGroup) ref.getParent();
+            }
+            if (root.findViewWithTag("nogaps_option") != null) {
+                return;
+            }
             boolean pt = "pt".equals(java.util.Locale.getDefault().getLanguage());
             final CheckBox cb = new CheckBox(ctx);
             cb.setText(pt ? "Leitura contínua (sem espaço entre páginas, modo rolagem; reabra o livro)"
@@ -80,7 +93,8 @@ public final class NoGaps {
                     prefs(ctx).edit().putBoolean("on", checked).apply();
                 }
             });
-            parent.addView(cb, parent.indexOfChild(ref) + 1);
+            cb.setTag("nogaps_option");
+            parent.addView(cb, parent.indexOfChild(anchor) + 1);
         } catch (Throwable e) {
             e.printStackTrace();
         }

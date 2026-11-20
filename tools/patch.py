@@ -116,3 +116,15 @@ def adv(s):
 rw('com/foobnix/pdf/info/view/DragingDialogs$37.smali',adv)
 hook('org/ebookdroid/ui/viewer/VerticalViewActivity.smali','.method protected onDestroy()V','leave')
 hook('com/foobnix/pdf/search/activity/HorizontalViewActivity.smali','.method protected onCreate(Landroid/os/Bundle;)V','leave')
+
+def rd(s):
+    a='''    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setOnClickListener(Landroid/view/View$OnClickListener;)V
+
+    return-object v16'''
+    assert a in s
+    return s.replace(a,'''    invoke-virtual {v0, v1}, Landroid/widget/TextView;->setOnClickListener(Landroid/view/View$OnClickListener;)V
+
+    invoke-static/range {v16 .. v16}, %s->addOption(Landroid/view/View;)V
+
+    return-object v16'''%NG,1)
+rw('com/foobnix/pdf/info/view/DragingDialogs$39.smali',rd)
