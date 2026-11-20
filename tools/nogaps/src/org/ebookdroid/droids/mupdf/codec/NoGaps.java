@@ -37,11 +37,21 @@ public final class NoGaps {
         return c.getApplicationContext().getSharedPreferences("continuous_reading", Context.MODE_PRIVATE);
     }
 
+    private static volatile Object owner;
+
+    /** Called when a scroll-mode reader closes; ignored if a newer reader already took over. */
+    public static void leave(Object activity) {
+        if (owner == null || owner == activity) {
+            leave();
+        }
+    }
+
     public static void enter(Context c) {
+        owner = c;
         boolean on = true;
         try {
             on = prefs(c).getBoolean("on", true);
-            join = Math.max(0, Math.min(12, prefs(c).getInt("join", 0)));
+            join = Math.max(0, Math.min(16, prefs(c).getInt("join", 0)));
         } catch (Throwable e) {
             e.printStackTrace();
         }
@@ -109,10 +119,10 @@ public final class NoGaps {
             label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ref.getTextSize());
             label.setPadding(ref.getPaddingLeft() + ref.getPaddingRight(), ref.getPaddingTop(), ref.getPaddingRight(), 0);
             final String word = pt ? "Juntar páginas: " : "Join pages: ";
-            int cur = Math.max(0, Math.min(12, prefs(ctx).getInt("join", 0)));
+            int cur = Math.max(0, Math.min(16, prefs(ctx).getInt("join", 0)));
             label.setText(word + cur + " px");
             android.widget.SeekBar bar = new android.widget.SeekBar(ctx);
-            bar.setMax(12);
+            bar.setMax(16);
             bar.setProgress(cur);
             bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
                 @Override
@@ -139,6 +149,7 @@ public final class NoGaps {
     }
 
     public static void leave() {
+        owner = null;
         enabled = false;
         clear();
     }
