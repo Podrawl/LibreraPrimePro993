@@ -98,6 +98,21 @@ def hook(p,start,call):
         i=s.index(start); j=s.index('.locals',i); k=s.index('\n',j)
         return s[:k+1]+'\n    invoke-static {}, %s->%s()V\n'%(NG,call)+s[k+1:]
     rw(p,f)
-hook('org/ebookdroid/ui/viewer/VerticalViewActivity.smali','.method public onCreate(Landroid/os/Bundle;)V','enter')
+def enter(s):
+    st='.method public onCreate(Landroid/os/Bundle;)V'
+    i=s.index(st); j=s.index('.locals',i); k=s.index('\n',j)
+    return s[:k+1]+'\n    invoke-static {p0}, %s->enter(Landroid/content/Context;)V\n'%NG+s[k+1:]
+rw('org/ebookdroid/ui/viewer/VerticalViewActivity.smali',enter)
+def adv(s):
+    a='''    invoke-static {v3}, Lcom/foobnix/android/utils/Views;->visibleInBeta(Landroid/view/View;)V
+
+    return-object v1'''
+    assert a in s
+    return s.replace(a,'''    invoke-static {v3}, Lcom/foobnix/android/utils/Views;->visibleInBeta(Landroid/view/View;)V
+
+    invoke-static {v1}, %s->addOption(Landroid/view/View;)V
+
+    return-object v1'''%NG,1)
+rw('com/foobnix/pdf/info/view/DragingDialogs$37.smali',adv)
 hook('org/ebookdroid/ui/viewer/VerticalViewActivity.smali','.method protected onDestroy()V','leave')
 hook('com/foobnix/pdf/search/activity/HorizontalViewActivity.smali','.method protected onCreate(Landroid/os/Bundle;)V','leave')

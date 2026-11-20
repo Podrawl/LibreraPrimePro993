@@ -1,6 +1,13 @@
 package org.ebookdroid.droids.mupdf.codec;
 
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.CheckBox;
+import android.widget.CompoundButton;
+import android.widget.Toast;
 import android.graphics.RectF;
 import com.foobnix.android.utils.Dips;
 import com.foobnix.pdf.info.ExtUtils;
@@ -19,8 +26,64 @@ public final class NoGaps {
     private NoGaps() {
     }
 
-    public static void enter() {
-        enabled = true;
+    private static SharedPreferences prefs(Context c) {
+        return c.getApplicationContext().getSharedPreferences("continuous_reading", Context.MODE_PRIVATE);
+    }
+
+    public static void enter(Context c) {
+        boolean on = true;
+        try {
+            on = prefs(c).getBoolean("on", true);
+        } catch (Throwable e) {
+            e.printStackTrace();
+        }
+        enabled = on;
+    }
+
+    private static CheckBox firstCheckBox(View v) {
+        if (v instanceof CheckBox) {
+            return (CheckBox) v;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                CheckBox r = firstCheckBox(g.getChildAt(i));
+                if (r != null) {
+                    return r;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Adds the "continuous reading" checkbox to the advanced settings dialog. */
+    public static void addOption(View root) {
+        try {
+            final CheckBox ref = firstCheckBox(root);
+            if (ref == null || !(ref.getParent() instanceof ViewGroup)) {
+                return;
+            }
+            final Context ctx = ref.getContext();
+            ViewGroup parent = (ViewGroup) ref.getParent();
+            boolean pt = "pt".equals(java.util.Locale.getDefault().getLanguage());
+            final CheckBox cb = new CheckBox(ctx);
+            cb.setText(pt ? "Leitura contínua (sem espaço entre páginas, modo rolagem; reabra o livro)"
+                    : "Continuous reading (no gap between pages, scroll mode; reopen the book)");
+            cb.setTextColor(ref.getTextColors());
+            cb.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ref.getTextSize());
+            cb.setTypeface(ref.getTypeface());
+            cb.setPadding(ref.getPaddingLeft(), ref.getPaddingTop(), ref.getPaddingRight(), ref.getPaddingBottom());
+            cb.setChecked(prefs(ctx).getBoolean("on", true));
+            cb.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(CompoundButton b, boolean checked) {
+                    prefs(ctx).edit().putBoolean("on", checked).apply();
+                }
+            });
+            parent.addView(cb, parent.indexOfChild(ref) + 1);
+        } catch (Throwable e) {
+            e.printStackTrace();
+        }
     }
 
     public static void leave() {
