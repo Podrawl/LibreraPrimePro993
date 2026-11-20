@@ -179,7 +179,7 @@ public final class NoGaps {
     }
 
     public static void fixInfo(MuPdfDocument doc, CodecPageInfo info, int index, boolean epub) {
-        if (!enabled || !epub || info == null) {
+        if (!enabled || info == null) {
             return;
         }
         try {
