@@ -22,10 +22,11 @@ public final class NoGaps {
     private static final int HEIGHT_FACTOR = 2;
     public static volatile boolean enabled;
     private static volatile boolean pref = true;
+    private static volatile int join = 0;
 
     /** Folded into the app's settings hash so that changing the option asks to apply and reload the book. */
     public static int mix(int h) {
-        return h * 31 + (pref ? 1 : 0);
+        return (h * 31 + (pref ? 1 : 0)) * 31 + join;
     }
     private static final HashMap<Integer, float[]> CROPS = new HashMap<Integer, float[]>();
 
@@ -40,6 +41,7 @@ public final class NoGaps {
         boolean on = true;
         try {
             on = prefs(c).getBoolean("on", true);
+            join = Math.max(0, Math.min(12, prefs(c).getInt("join", 0)));
         } catch (Throwable e) {
             e.printStackTrace();
         }
@@ -102,6 +104,34 @@ public final class NoGaps {
                 }
             });
             cb.setTag("nogaps_option");
+            final android.widget.TextView label = new android.widget.TextView(ctx);
+            label.setTextColor(ref.getTextColors());
+            label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ref.getTextSize());
+            label.setPadding(ref.getPaddingLeft() + ref.getPaddingRight(), ref.getPaddingTop(), ref.getPaddingRight(), 0);
+            final String word = pt ? "Juntar páginas: " : "Join pages: ";
+            int cur = Math.max(0, Math.min(12, prefs(ctx).getInt("join", 0)));
+            label.setText(word + cur + " px");
+            android.widget.SeekBar bar = new android.widget.SeekBar(ctx);
+            bar.setMax(12);
+            bar.setProgress(cur);
+            bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+                @Override
+                public void onProgressChanged(android.widget.SeekBar b, int v, boolean user) {
+                    join = v;
+                    label.setText(word + v + " px");
+                    prefs(ctx).edit().putInt("join", v).apply();
+                }
+
+                @Override
+                public void onStartTrackingTouch(android.widget.SeekBar b) {
+                }
+
+                @Override
+                public void onStopTrackingTouch(android.widget.SeekBar b) {
+                }
+            });
+            parent.addView(bar, 0);
+            parent.addView(label, 0);
             parent.addView(cb, 0);
         } catch (Throwable e) {
             e.printStackTrace();
@@ -124,7 +154,7 @@ public final class NoGaps {
     }
 
     public static float gap() {
-        return enabled ? 0f : 3f;
+        return enabled ? -join : 3f;
     }
 
     public static boolean exists(PageCacheFile f) {
