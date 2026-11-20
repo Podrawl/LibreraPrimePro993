@@ -235,8 +235,13 @@ public final class NoGaps {
         float[] ctm = {sw / pw, 0, 0, sh / ph, -box.left * sw / pw, -box.top * sh / ph};
         int[] buf = new int[sw * sh];
         int color = MagicHelper.getBgColor();
-        MuPdfPage.renderPageSafe(page.muPdfDocument, page.pageHandle, new int[]{0, 0, sw, sh}, ctm, buf,
-                Color.red(color), Color.green(color), Color.blue(color));
+        com.foobnix.sys.TempHolder.lock.lock();
+        try {
+            MuPdfPage.renderPageSafe(page.muPdfDocument, page.pageHandle, new int[]{0, 0, sw, sh}, ctm, buf,
+                    Color.red(color), Color.green(color), Color.blue(color));
+        } finally {
+            com.foobnix.sys.TempHolder.lock.unlock();
+        }
         int bg = buf[0];
         java.util.ArrayList<int[]> lines = new java.util.ArrayList<int[]>();
         int y = 0;
