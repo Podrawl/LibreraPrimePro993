@@ -230,7 +230,7 @@
     .line 250
     :cond_1
     :goto_0
-    invoke-virtual {v0}, Lorg/ebookdroid/common/cache/PageCacheFile;->exists()Z
+    invoke-static {v0}, Lorg/ebookdroid/droids/mupdf/codec/NoGaps;->exists(Lorg/ebookdroid/common/cache/PageCacheFile;)Z
 
     move-result p1
 
@@ -315,7 +315,7 @@
 
     .line 268
     :cond_5
-    invoke-virtual {v0, p2}, Lorg/ebookdroid/common/cache/PageCacheFile;->save([Lorg/ebookdroid/core/codec/CodecPageInfo;)V
+    invoke-static {v0, p2}, Lorg/ebookdroid/droids/mupdf/codec/NoGaps;->save(Lorg/ebookdroid/common/cache/PageCacheFile;[Lorg/ebookdroid/core/codec/CodecPageInfo;)V
 
     return-object p2
 .end method

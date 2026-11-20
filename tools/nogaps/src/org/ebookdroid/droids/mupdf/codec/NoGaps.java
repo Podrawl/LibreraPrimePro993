@@ -1,0 +1,149 @@
+package org.ebookdroid.droids.mupdf.codec;
+
+import android.graphics.Color;
+import android.graphics.RectF;
+import com.foobnix.android.utils.Dips;
+import com.foobnix.pdf.info.ExtUtils;
+import com.foobnix.pdf.info.model.BookCSS;
+import com.foobnix.pdf.info.wrapper.MagicHelper;
+import java.util.HashMap;
+import org.ebookdroid.common.cache.PageCacheFile;
+import org.ebookdroid.core.codec.CodecPageInfo;
+
+/** Continuous reading: in scroll mode, text pages are cropped to their content and stacked with no gap. */
+public final class NoGaps {
+    private static final int HEIGHT_FACTOR = 2;
+    public static volatile boolean enabled;
+    private static final HashMap<Integer, float[]> CROPS = new HashMap<Integer, float[]>();
+
+    private NoGaps() {
+    }
+
+    public static void enter() {
+        enabled = true;
+    }
+
+    public static void leave() {
+        enabled = false;
+        clear();
+    }
+
+    public static void clear() {
+        synchronized (CROPS) {
+            CROPS.clear();
+        }
+    }
+
+    public static int height(int h, boolean epub) {
+        return enabled && epub ? h * HEIGHT_FACTOR : h;
+    }
+
+    public static float gap() {
+        return enabled ? 0f : 3f;
+    }
+
+    public static boolean exists(PageCacheFile f) {
+        return !enabled && f.exists();
+    }
+
+    public static void save(PageCacheFile f, CodecPageInfo[] infos) {
+        if (!enabled) {
+            f.save(infos);
+        }
+    }
+
+    public static void fixInfo(MuPdfDocument doc, CodecPageInfo info, int index, boolean epub) {
+        if (!enabled || !epub || info == null) {
+            return;
+        }
+        try {
+            MuPdfPage page = MuPdfPage.createPage(doc, index + 1);
+            if (page != null) {
+                info.height = page.getHeight();
+                page.recycle();
+            }
+        } catch (Throwable e) {
+            e.printStackTrace();
+        }
+    }
+
+    public static void crop(MuPdfPage page, RectF box) {
+        if (!enabled) {
+            return;
+        }
+        try {
+            if (page.muPdfDocument == null || !ExtUtils.isTextFomat(page.muPdfDocument.getPath())) {
+                return;
+            }
+            float[] c;
+            synchronized (CROPS) {
+                c = CROPS.get(page.pageNumber);
+            }
+            if (c == null) {
+                c = measure(page, box);
+                synchronized (CROPS) {
+                    CROPS.put(page.pageNumber, c);
+                }
+            }
+            if (c.length == 2) {
+                box.top = c[0];
+                box.bottom = c[1];
+            }
+        } catch (Throwable e) {
+            e.printStackTrace();
+        }
+    }
+
+    private static float[] measure(MuPdfPage page, RectF box) {
+        float pw = box.right - box.left;
+        float ph = box.bottom - box.top;
+        float[] none = new float[0];
+        if (pw <= 0 || ph <= 0 || page.isRecycled()) {
+            return none;
+        }
+        int sw = 240;
+        int sh = Math.max(1, Math.round(sw * ph / pw));
+        float[] ctm = {sw / pw, 0, 0, sh / ph, -box.left * sw / pw, -box.top * sh / ph};
+        int[] buf = new int[sw * sh];
+        int color = MagicHelper.getBgColor();
+        MuPdfPage.renderPageSafe(page.muPdfDocument, page.pageHandle, new int[]{0, 0, sw, sh}, ctm, buf,
+                Color.red(color), Color.green(color), Color.blue(color));
+        int bg = buf[0];
+        int first = -1;
+        int last = -1;
+        for (int y = 0; y < sh && first < 0; y++) {
+            if (ink(buf, y * sw, sw, bg)) {
+                first = y;
+            }
+        }
+        if (first < 0) {
+            return none;
+        }
+        for (int y = sh - 1; y >= first; y--) {
+            if (ink(buf, y * sw, sw, bg)) {
+                last = y;
+                break;
+            }
+        }
+        float row = ph / sh;
+        float pad = 0.2f * Dips.spToPx(BookCSS.get().fontSizeSp);
+        float top = Math.max(0, (first - 1) * row - pad);
+        float bottom = Math.min(ph, (last + 2) * row + pad);
+        if (bottom - top < row * 4) {
+            return none;
+        }
+        return new float[]{box.top + top, box.top + bottom};
+    }
+
+    private static boolean ink(int[] buf, int start, int w, int bg) {
+        for (int x = 0; x < w; x++) {
+            int c = buf[start + x];
+            int d = Math.abs(Color.red(c) - Color.red(bg)) + Math.abs(Color.green(c) - Color.green(bg))
+                    + Math.abs(Color.blue(c) - Color.blue(bg));
+            if (d > 30) {
+                return true;
+            }
+        }
+        return false;
+    }
+}

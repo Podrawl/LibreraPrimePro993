@@ -340,7 +340,9 @@
 
     move-result-object v1
 
-    const/high16 v2, 0x40400000    # 3.0f
+    invoke-static {}, Lorg/ebookdroid/droids/mupdf/codec/NoGaps;->gap()F
+
+    move-result v2
 
     const/4 v3, 0x0
 

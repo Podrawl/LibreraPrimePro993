@@ -14,9 +14,9 @@
 
 .field final pageBounds:Landroid/graphics/RectF;
 
-.field private volatile pageHandle:J
+.field volatile pageHandle:J
 
-.field private pageNumber:I
+.field pageNumber:I
 
 
 # direct methods
@@ -89,6 +89,18 @@
     move-result-object v0
 
     int-to-float p1, p1
+
+    iget-object v1, p0, Lorg/ebookdroid/droids/mupdf/codec/MuPdfPage;->pageBounds:Landroid/graphics/RectF;
+
+    iget v2, v1, Landroid/graphics/RectF;->left:F
+
+    neg-float v2, v2
+
+    iget v1, v1, Landroid/graphics/RectF;->top:F
+
+    neg-float v1, v1
+
+    invoke-virtual {v0, v2, v1}, Landroid/graphics/Matrix;->postTranslate(FF)Z
 
     .line 139
     iget-object v1, p0, Lorg/ebookdroid/droids/mupdf/codec/MuPdfPage;->pageBounds:Landroid/graphics/RectF;
@@ -348,6 +360,8 @@
 
     invoke-direct {v1, v2, v3, v4, v0}, Landroid/graphics/RectF;-><init>(FFFF)V
 
+    invoke-static {p0, v1}, Lorg/ebookdroid/droids/mupdf/codec/NoGaps;->crop(Lorg/ebookdroid/droids/mupdf/codec/MuPdfPage;Landroid/graphics/RectF;)V
+
     return-object v1
 
     :catchall_0
@@ -377,7 +391,7 @@
 .method private static native renderPage(JJ[I[F[IIII)V
 .end method
 
-.method private static renderPageSafe(Lorg/ebookdroid/droids/mupdf/codec/MuPdfDocument;J[I[F[IIII)V
+.method static renderPageSafe(Lorg/ebookdroid/droids/mupdf/codec/MuPdfDocument;J[I[F[IIII)V
     .locals 11
 
     if-eqz p0, :cond_0

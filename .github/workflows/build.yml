@@ -1,0 +1,50 @@
+name: Build APK
+on:
+  push:
+    branches: [edit]
+    paths-ignore: ['README.md']
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile helper class to dex
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          AJ=$(ls -d $ANDROID_HOME/platforms/android-* | sort -V | tail -1)/android.jar
+          echo "BT=$BT" >> $GITHUB_ENV
+          mkdir -p out dexout
+          javac -source 8 -target 8 -nowarn -cp $AJ -d out $(find tools/nogaps -name '*.java')
+          cd out
+          $BT/d8 --lib $AJ --min-api 26 --output ../dexout $(find . -name 'NoGaps*.class')
+          ls -la ../dexout
+      - name: Download apktool
+        run: curl -sL -o apktool.jar https://github.com/iBotPeaches/Apktool/releases/download/v2.9.3/apktool_2.9.3.jar
+      - name: Build
+        run: |
+          java -jar apktool.jar b decoded_src -o unsigned.apk
+          cp dexout/classes.dex classes4.dex
+          python3 - <<'PY'
+          import zipfile,re
+          src=zipfile.ZipFile('unsigned.apk')
+          out=zipfile.ZipFile('repacked.apk','w')
+          names=set(src.namelist())
+          assert 'classes4.dex' not in names, 'classes4 exists'
+          for i in src.infolist():
+              n=i.filename
+              if re.match(r'META-INF/[^/]+\.(SF|RSA|DSA|EC)$',n) or n=='META-INF/MANIFEST.MF': continue
+              data=src.read(n)
+              store = n=='resources.arsc' or n.endswith('.so')
+              out.writestr(n,data,zipfile.ZIP_STORED if store else zipfile.ZIP_DEFLATED)
+          out.writestr('classes4.dex',open('classes4.dex','rb').read(),zipfile.ZIP_DEFLATED)
+          out.close()
+          PY
+          $BT/zipalign -p -f 4 repacked.apk aligned.apk
+          $BT/apksigner sign --ks tools/podrawl.jks --ks-pass pass:podrawl123 --key-pass pass:podrawl123 --out Librera-9.4.8-continuous.apk aligned.apk
+          $BT/apksigner verify Librera-9.4.8-continuous.apk && echo VERIFIED
+          ls -la Librera-9.4.8-continuous.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Librera-9.4.8-continuous
+          path: Librera-9.4.8-continuous.apk

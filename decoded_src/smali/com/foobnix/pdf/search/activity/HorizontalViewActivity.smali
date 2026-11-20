@@ -2104,6 +2104,8 @@
 .method protected onCreate(Landroid/os/Bundle;)V
     .locals 10
 
+    invoke-static {}, Lorg/ebookdroid/droids/mupdf/codec/NoGaps;->leave()V
+
     .line 258
     const-class v0, Lorg/ebookdroid/ui/viewer/VerticalViewActivity;
 

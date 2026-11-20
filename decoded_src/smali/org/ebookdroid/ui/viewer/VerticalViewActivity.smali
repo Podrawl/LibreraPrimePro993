@@ -547,6 +547,8 @@
 .method public onCreate(Landroid/os/Bundle;)V
     .locals 6
 
+    invoke-static {}, Lorg/ebookdroid/droids/mupdf/codec/NoGaps;->enter()V
+
     .line 102
     const-class v0, Lcom/foobnix/pdf/search/activity/HorizontalViewActivity;
 
@@ -849,6 +851,8 @@
 
 .method protected onDestroy()V
     .locals 2
+
+    invoke-static {}, Lorg/ebookdroid/droids/mupdf/codec/NoGaps;->leave()V
 
     .line 296
     invoke-super {p0}, Lorg/emdev/ui/AbstractActionActivity;->onDestroy()V

@@ -1202,6 +1202,14 @@
 .method public getPageCount(III)I
     .locals 6
 
+    iget-boolean v0, p0, Lorg/ebookdroid/droids/mupdf/codec/MuPdfDocument;->isEpub:Z
+
+    invoke-static {p2, v0}, Lorg/ebookdroid/droids/mupdf/codec/NoGaps;->height(IZ)I
+
+    move-result p2
+
+    invoke-static {}, Lorg/ebookdroid/droids/mupdf/codec/NoGaps;->clear()V
+
     .line 246
     iput p1, p0, Lorg/ebookdroid/droids/mupdf/codec/MuPdfDocument;->w:I
 
@@ -1254,7 +1262,9 @@
 .end method
 
 .method public getPageInfo(I)Lorg/ebookdroid/core/codec/CodecPageInfo;
-    .locals 3
+    .locals 4
+
+    move v3, p1
 
     .line 262
     new-instance v0, Lorg/ebookdroid/core/codec/CodecPageInfo;
@@ -1308,6 +1318,10 @@
     sget-object p1, Lcom/foobnix/sys/TempHolder;->lock:Ljava/util/concurrent/locks/ReentrantLock;
 
     invoke-virtual {p1}, Ljava/util/concurrent/locks/ReentrantLock;->unlock()V
+
+    iget-boolean p1, p0, Lorg/ebookdroid/droids/mupdf/codec/MuPdfDocument;->isEpub:Z
+
+    invoke-static {p0, v0, v3, p1}, Lorg/ebookdroid/droids/mupdf/codec/NoGaps;->fixInfo(Lorg/ebookdroid/droids/mupdf/codec/MuPdfDocument;Lorg/ebookdroid/core/codec/CodecPageInfo;IZ)V
 
     return-object v0
 
