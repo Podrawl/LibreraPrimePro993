@@ -94,7 +94,7 @@ public final class NoGaps {
                 }
             });
             cb.setTag("nogaps_option");
-            parent.addView(cb, parent.indexOfChild(anchor) + 1);
+            parent.addView(cb, 0);
         } catch (Throwable e) {
             e.printStackTrace();
         }

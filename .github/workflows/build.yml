@@ -49,6 +49,8 @@ jobs:
           java -jar apktool.jar b patchsrc -o patch.apk
           unzip -o -q patch.apk classes.dex -d patchdex
           ls -la patchdex
+          for k in addOption 'DragingDialogs$37' 'DragingDialogs$39' 'NoGaps;' enter; do echo "CHECK $k: $(strings patchdex/classes.dex | grep -c -F "$k")"; done
+          strings patchdex/classes.dex | grep -E 'DragingDialogs\$(37|39);' | head
           # 2. repack the ORIGINAL apk entry by entry, patched dex first
           build() {
             python3 - $1 $2 <<'PY'
