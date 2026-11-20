@@ -28,7 +28,7 @@ public final class NoGaps {
     public static int mix(int h) {
         return (h * 31 + (pref ? 1 : 0)) * 31 + join;
     }
-    private static final HashMap<Integer, float[]> CROPS = new HashMap<Integer, float[]>();
+    private static final HashMap<Long, float[]> CROPS = new HashMap<Long, float[]>();
 
     private NoGaps() {
     }
@@ -202,13 +202,16 @@ public final class NoGaps {
                 return;
             }
             float[] c;
+            long key = ((long) page.pageNumber << 40)
+                    ^ ((long) Float.floatToIntBits(box.bottom - box.top) << 8)
+                    ^ Float.floatToIntBits(box.right - box.left);
             synchronized (CROPS) {
-                c = CROPS.get(page.pageNumber);
+                c = CROPS.get(key);
             }
             if (c == null) {
                 c = measure(page, box);
                 synchronized (CROPS) {
-                    CROPS.put(page.pageNumber, c);
+                    CROPS.put(key, c);
                 }
             }
             if (c.length == 2) {
