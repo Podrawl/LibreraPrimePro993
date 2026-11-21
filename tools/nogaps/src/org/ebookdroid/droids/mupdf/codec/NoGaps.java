@@ -13,7 +13,9 @@ import com.foobnix.android.utils.Dips;
 import com.foobnix.pdf.info.ExtUtils;
 import com.foobnix.pdf.info.model.BookCSS;
 import com.foobnix.pdf.info.wrapper.MagicHelper;
+import java.io.*;
 import java.util.HashMap;
+import java.util.Map;
 import org.ebookdroid.common.cache.PageCacheFile;
 import org.ebookdroid.core.codec.CodecPageInfo;
 
@@ -46,8 +48,120 @@ public final class NoGaps {
         }
     }
 
+    private static volatile File cacheDir;
+    private static String curDoc;
+    private static boolean dirty;
+    private static int added;
+
+    private static File cacheFile(String doc) {
+        File d = cacheDir;
+        if (d == null) {
+            return null;
+        }
+        long h = 1125899906842597L;
+        for (int i = 0; i < doc.length(); i++) {
+            h = 31 * h + doc.charAt(i);
+        }
+        return new File(new File(d, "nogaps"), Long.toHexString(h) + ".crops");
+    }
+
+    private static String memoPath, memoKey;
+    private static long memoAt;
+
+    private static synchronized String docKey(String path) {
+        long now = System.currentTimeMillis();
+        if (path != null && path.equals(memoPath) && now - memoAt < 3000) {
+            return memoKey;
+        }
+        String k = docKey0(path);
+        memoPath = path;
+        memoKey = k;
+        memoAt = now;
+        return k;
+    }
+
+    private static String docKey0(String path) {
+        long len = 0, mod = 0;
+        try {
+            File f = new File(path);
+            len = f.length();
+            mod = f.lastModified();
+        } catch (Throwable e) {
+        }
+        int app = 0;
+        try {
+            app = ((Integer) Class.forName("com.foobnix.android.utils.Objects").getMethod("appHash").invoke(null))
+                    .intValue();
+        } catch (Throwable e) {
+            try {
+                app = BookCSS.get().fontSizeSp;
+            } catch (Throwable e2) {
+            }
+        }
+        return path + "|" + len + "|" + mod + "|" + app;
+    }
+
+    /** CROPS lock held by caller. */
+    private static void loadLocked(String doc) {
+        CROPS.clear();
+        dirty = false;
+        added = 0;
+        File f = cacheFile(doc);
+        if (f == null || !f.exists()) {
+            return;
+        }
+        try {
+            DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(f), 1 << 16));
+            try {
+                int n = in.readInt();
+                for (int i = 0; i < n; i++) {
+                    long k = in.readLong();
+                    int l = in.readByte();
+                    CROPS.put(k, l == 2 ? new float[]{in.readFloat(), in.readFloat()} : new float[0]);
+                }
+            } finally {
+                in.close();
+            }
+        } catch (Throwable e) {
+            CROPS.clear();
+        }
+    }
+
+    /** CROPS lock held by caller. */
+    private static void saveLocked() {
+        File f = curDoc == null || !dirty ? null : cacheFile(curDoc);
+        if (f == null) {
+            return;
+        }
+        try {
+            f.getParentFile().mkdirs();
+            File t = new File(f.getPath() + ".tmp");
+            DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new FileOutputStream(t), 1 << 16));
+            try {
+                out.writeInt(CROPS.size());
+                for (Map.Entry<Long, float[]> e : CROPS.entrySet()) {
+                    out.writeLong(e.getKey());
+                    out.writeByte(e.getValue().length);
+                    for (float v : e.getValue()) {
+                        out.writeFloat(v);
+                    }
+                }
+            } finally {
+                out.close();
+            }
+            t.renameTo(f);
+            dirty = false;
+        } catch (Throwable e) {
+            e.printStackTrace();
+        }
+    }
+
     public static void enter(Context c) {
         owner = c;
+        try {
+            cacheDir = c.getApplicationContext().getCacheDir();
+        } catch (Throwable e) {
+        }
         boolean on = true;
         try {
             on = prefs(c).getBoolean("on", true);
@@ -156,7 +270,9 @@ public final class NoGaps {
 
     public static void clear() {
         synchronized (CROPS) {
+            saveLocked();
             CROPS.clear();
+            curDoc = null;
         }
     }
 
@@ -210,13 +326,25 @@ public final class NoGaps {
             long key = ((long) page.pageNumber << 40)
                     ^ ((long) Float.floatToIntBits(box.bottom - box.top) << 8)
                     ^ Float.floatToIntBits(box.right - box.left);
+            String doc = docKey(page.muPdfDocument.getPath());
             synchronized (CROPS) {
+                if (!doc.equals(curDoc)) {
+                    saveLocked();
+                    curDoc = doc;
+                    loadLocked(doc);
+                }
                 c = CROPS.get(key);
             }
             if (c == null) {
                 c = measure(page, box);
                 synchronized (CROPS) {
-                    CROPS.put(key, c);
+                    if (doc.equals(curDoc)) {
+                        CROPS.put(key, c);
+                        dirty = true;
+                        if (++added % 300 == 0) {
+                            saveLocked();
+                        }
+                    }
                 }
             }
             if (c.length == 2) {
