@@ -19,7 +19,7 @@ import org.ebookdroid.core.codec.CodecPageInfo;
 
 /** Continuous reading: in scroll mode, text pages are cropped to their content and stacked with no gap. */
 public final class NoGaps {
-    private static final int HEIGHT_FACTOR = 2;
+    private static final int HEIGHT_FACTOR = 1;
     public static volatile boolean enabled;
     private static volatile boolean pref = true;
     private static volatile int join = 0;
@@ -266,6 +266,7 @@ public final class NoGaps {
         }
         float row = ph / sh;
         float half = 0;
+        float pitchPx = 0;
         if (lines.size() >= 3) {
             int n = lines.size();
             int[] pitch = new int[n - 1];
@@ -281,11 +282,22 @@ public final class NoGaps {
             int p = pitch[pitch.length / 2];
             int h = heights[(heights.length * 3) / 4];
             half = Math.max(0, (p - h) / 2f);
+            pitchPx = p;
+        } else {
+            int mh = 0;
+            for (int[] l : lines) {
+                mh = Math.max(mh, l[1] - l[0] + 1);
+            }
+            pitchPx = mh * 1.3f;
         }
         float first = lines.get(0)[0];
         float last = lines.get(lines.size() - 1)[1] + 1;
-        float top = Math.max(0, (first - half) * row);
-        float bottom = Math.min(ph, (last + half) * row);
+        // a natural page end leaves less than one line of blank; a bigger blank is a chapter/section
+        // break, so keep (a limited part of) it instead of gluing the texts together
+        float padTop = first > pitchPx * 1.5f ? Math.min(first, pitchPx * 3f) : half;
+        float padBottom = (sh - last) > pitchPx * 1.5f ? Math.min(sh - last, pitchPx * 3f) : half;
+        float top = Math.max(0, (first - padTop) * row);
+        float bottom = Math.min(ph, (last + padBottom) * row);
         if (bottom - top < row * 4) {
             return none;
         }
