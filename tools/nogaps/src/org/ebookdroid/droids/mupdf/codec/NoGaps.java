@@ -235,7 +235,7 @@ public final class NoGaps {
         if (pw <= 0 || ph <= 0 || page.isRecycled()) {
             return none;
         }
-        int sw = 400;
+        int sw = 240;
         int sh = Math.max(1, Math.round(sw * ph / pw));
         float[] ctm = {sw / pw, 0, 0, sh / ph, -box.left * sw / pw, -box.top * sh / ph};
         int[] buf = new int[sw * sh];
@@ -309,7 +309,7 @@ public final class NoGaps {
             int c = buf[start + x];
             int d = Math.abs(Color.red(c) - Color.red(bg)) + Math.abs(Color.green(c) - Color.green(bg))
                     + Math.abs(Color.blue(c) - Color.blue(bg));
-            if (d > 30) {
+            if (d > 20) {
                 return true;
             }
         }
