@@ -307,7 +307,9 @@ public final class NoGaps {
         // a key that followed the last layout never matched on the next opening.
         if (!keySet) {
             keySet = true;
-            layoutKey = w + "x" + h + "s" + size + "e" + (enabled ? 1 : 0) + "f" + HEIGHT_FACTOR;
+            // the height is left out: the view reports 2356 or 2400 from one opening to the next, and the
+            // page count, which is part of the file name, already tells different layouts apart
+            layoutKey = w + "s" + size + "e" + (enabled ? 1 : 0) + "f" + HEIGHT_FACTOR;
         }
         NoGapsCache.mark("page-count-start " + layoutKey);
     }
