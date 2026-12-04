@@ -198,3 +198,21 @@ def t0(s):
     j=s.index('.locals',i); k=s.index('\n',j)
     return s[:k+1]+'\n    invoke-static {}, %s->t0()V\n'%NC+s[k+1:]
 rw('org/ebookdroid/core/codec/AbstractCodecContext.smali',t0)
+
+def cnt(s):
+    a='''    invoke-direct/range {v0 .. v5}, Lorg/ebookdroid/droids/mupdf/codec/MuPdfDocument;->getPageCountWithException(JIII)I
+
+    move-result p1
+'''
+    assert s.count(a)==1
+    return s.replace(a,a+'\n    invoke-static {p1}, %s->count(I)V\n'%NG)
+rw('org/ebookdroid/droids/mupdf/codec/MuPdfDocument.smali',cnt)
+def ok(s):
+    i=s.index('.method private static makeKey(Ljava/io/File;)Ljava/lang/String;')
+    j=s.index('.end method',i)
+    m=s[i:j]
+    b='    invoke-virtual {p0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;\n\n    move-result-object p0\n'
+    assert m.count(b)==1
+    m=m.replace(b,b+'\n    invoke-static {p0}, %s->outlineKey(Ljava/lang/String;)Ljava/lang/String;\n\n    move-result-object p0\n'%NG)
+    return s[:i]+m+s[j:]
+rw('com/foobnix/ext/CacheZipUtils.smali',ok)

@@ -294,6 +294,29 @@ public final class NoGaps {
     private static volatile String layoutKey = "";
 
     /** Called as the page count is asked for: what the saved page sizes have to match. */
+    private static volatile int lastCount;
+
+    /** The page count the layout ended up with. */
+    public static void count(int n) {
+        lastCount = n;
+    }
+
+    /**
+     * The saved table of contents holds page numbers already worked out for one layout, but its key
+     * knew only the book. A change of orientation or font left the old pages in place, and the
+     * chapter marks pointed at the wrong places until the key happened to change.
+     */
+    public static String outlineKey(String key) {
+        try {
+            final String tail = "-outline";
+            if (key != null && key.endsWith(tail)) {
+                return key.substring(0, key.length() - tail.length()) + "L" + layoutKey + "n" + lastCount + tail;
+            }
+        } catch (Throwable e) {
+        }
+        return key;
+    }
+
     private static volatile boolean keySet;
 
     /** A book starts opening: the next layout names the saved sizes. */
