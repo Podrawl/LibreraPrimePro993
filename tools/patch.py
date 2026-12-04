@@ -164,3 +164,29 @@ def ah(s):
     return v0
 .end method'''%NG+s[j+len(a):]
 rw('com/foobnix/android/utils/Objects.smali',ah)
+
+# Keep what makes reopening a book quick (see NoGapsCache)
+NC='Lorg/ebookdroid/droids/mupdf/codec/NoGapsCache;'
+def keep(s):
+    a='    invoke-static {v1, v0}, Lcom/foobnix/ext/CacheZipUtils;->removeFiles([Ljava/io/File;Ljava/io/File;)V'
+    assert s.count(a)==1
+    s=s.replace(a,'    invoke-static {v1, v0}, %s->keepRecent([Ljava/io/File;Ljava/io/File;)V'%NC)
+    i=s.index('.method public removeTempFilesIfCancel()V'); j=s.index('.end method',i)
+    m=s[i:j]
+    b='invoke-static {v0}, Lcom/foobnix/ext/CacheZipUtils;->removeFiles([Ljava/io/File;)Z'
+    assert m.count(b)==2
+    m=m.replace(b,'invoke-static {v0}, %s->keepComplete([Ljava/io/File;)Z'%NC)
+    return s[:i]+m+s[j:]
+rw('org/ebookdroid/core/codec/AbstractCodecContext.smali',keep)
+def acc(s):
+    a='''    invoke-virtual {v0, v3, v4}, Ljava/lang/String;->replace(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Ljava/lang/String;
+
+    move-result-object v8
+'''
+    assert s.count(a)==1
+    return s.replace(a,a+'''
+    invoke-static {v8}, %s->accel(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v8
+'''%NC)
+rw('org/ebookdroid/droids/mupdf/codec/MuPdfDocument.smali',acc)

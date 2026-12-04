@@ -1,7 +1,7 @@
 name: Build APK
 on:
   push:
-    branches: [edit]
+    branches: [edit, edit-cache]
     paths-ignore: ['README.md']
   workflow_dispatch:
 jobs:
@@ -33,7 +33,6 @@ jobs:
           cp "$APK" orig.apk
           unzip -l orig.apk | grep -E "dex|arsc|AndroidManifest|\.so|META-INF/[A-Z]"
           java -jar apktool.jar d -r -f -o src orig.apk
-          cp -r src plainsrc
           python3 tools/patch.py src
       - name: Build (original dex files stay untouched)
         run: |
@@ -42,7 +41,7 @@ jobs:
           cd patchsrc
           rm -rf smali_classes2 smali_classes3 smali_classes4
           for d in smali; do
-            find $d -name '*.smali' | grep -vF -e 'mupdf/codec/MuPdfPage.smali' -e 'mupdf/codec/MuPdfDocument.smali' -e 'core/VScrollController.smali' -e 'models/DocumentModel.smali' -e 'ebookdroid/core/Page.smali' -e 'viewer/VerticalViewActivity.smali' -e 'activity/HorizontalViewActivity.smali' -e 'view/DragingDialogs$39.smali' -e 'android/utils/Objects.smali' | xargs -d '\n' rm -f
+            find $d -name '*.smali' | grep -vF -e 'mupdf/codec/MuPdfPage.smali' -e 'mupdf/codec/MuPdfDocument.smali' -e 'core/codec/AbstractCodecContext.smali' -e 'core/VScrollController.smali' -e 'models/DocumentModel.smali' -e 'ebookdroid/core/Page.smali' -e 'viewer/VerticalViewActivity.smali' -e 'activity/HorizontalViewActivity.smali' -e 'view/DragingDialogs$39.smali' -e 'android/utils/Objects.smali' | xargs -d '\n' rm -f
           done
           find smali -name '*.smali' | wc -l
           cd ..
@@ -79,11 +78,9 @@ jobs:
             $BT/apksigner verify $1.apk && echo VERIFIED $1
           }
           build Librera-9.4.8-continuous extra
-          build Librera-9.4.8-plain plain
           unzip -v Librera-9.4.8-continuous.apk | grep -E "dex|arsc|Manifest|\.so"
       - uses: actions/upload-artifact@v4
         with:
           name: Librera-9.4.8
           path: |
             Librera-9.4.8-continuous.apk
-            Librera-9.4.8-plain.apk
