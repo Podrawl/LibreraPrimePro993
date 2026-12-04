@@ -77,7 +77,7 @@ jobs:
         run: |
           cat > app/google-services.json <<'EOF'
           {"project_info":{"project_number":"1","project_id":"x","storage_bucket":"x.appspot.com"},
-           "client":[{"client_info":{"mobilesdk_app_id":"1:1:android:1","android_client_info":{"package_name":"com.foobnix.pro.pdf.reader.mod"}},
+           "client":[{"client_info":{"mobilesdk_app_id":"1:1:android:1","android_client_info":{"package_name":"com.foobnix.pro.pdf.reader.cache"}},
            "api_key":[{"current_key":"x"}]}],"configuration_version":"1"}
           EOF
 
