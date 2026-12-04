@@ -17,6 +17,30 @@ public final class NoGapsCache {
     private NoGapsCache() {
     }
 
+    private static volatile long t0 = System.currentTimeMillis();
+
+    /** A book starts opening: the times in /sdcard/Download/librera-tempo.txt count from here. */
+    public static void t0() {
+        t0 = System.currentTimeMillis();
+        mark("open-start");
+    }
+
+    public static synchronized void mark(String what) {
+        try {
+            final File dir = new File("/sdcard/Download");
+            if (!dir.isDirectory()) {
+                return;
+            }
+            final java.io.FileWriter w = new java.io.FileWriter(new File(dir, "librera-tempo.txt"), true);
+            try {
+                w.write((System.currentTimeMillis() - t0) + " ms  " + what + "\n");
+            } finally {
+                w.close();
+            }
+        } catch (Throwable e) {
+        }
+    }
+
     /** Replaces CacheZipUtils.removeFiles(files, current): drops only the oldest copies over a size. */
     public static void keepRecent(File[] files, File current) {
         try {
@@ -54,7 +78,9 @@ public final class NoGapsCache {
                 dir.mkdirs();
             }
             prune(dir.listFiles(), ACCEL_MAX, f.getName());
-            return new File(dir, f.getName()).getPath();
+            final File out = new File(dir, f.getName());
+            mark("mupdf-open-start, saved layout " + (out.isFile() ? out.length() + " bytes" : "missing"));
+            return out.getPath();
         } catch (Throwable e) {
             return path;
         }

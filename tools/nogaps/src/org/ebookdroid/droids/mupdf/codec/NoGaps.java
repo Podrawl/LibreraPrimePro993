@@ -158,6 +158,8 @@ public final class NoGaps {
 
     public static void enter(Context c) {
         owner = c;
+        firstCrop = true;
+        NoGapsCache.mark("viewer-created");
         try {
             cacheDir = c.getApplicationContext().getCacheDir();
         } catch (Throwable e) {
@@ -289,14 +291,56 @@ public final class NoGaps {
         return (enabled ? 0f : 3f) - join;
     }
 
+    private static volatile String layoutKey = "";
+
+    /** Called as the page count is asked for: what the saved page sizes have to match. */
+    public static void layout(int w, int h, int size) {
+        layoutKey = w + "x" + h + "s" + size + "e" + (enabled ? 1 : 0) + "f" + HEIGHT_FACTOR;
+        NoGapsCache.mark("page-count-start " + layoutKey);
+    }
+
+    private static File keyFile(PageCacheFile f) {
+        return new File(f.getPath() + ".k");
+    }
+
+    /**
+     * The per-page sizes of a book are saved once and reused, with the layout they were worked out
+     * for beside them: with cropped pages they cost a load of every page to rebuild, which was
+     * most of the wait on a long book that was already laid out.
+     */
     public static boolean exists(PageCacheFile f) {
-        return !enabled && f.exists();
+        boolean ok = false;
+        try {
+            if (f.exists()) {
+                final File k = keyFile(f);
+                if (k.isFile()) {
+                    final BufferedReader r = new BufferedReader(new FileReader(k));
+                    try {
+                        ok = layoutKey.equals(r.readLine());
+                    } finally {
+                        r.close();
+                    }
+                }
+            }
+        } catch (Throwable e) {
+            ok = false;
+        }
+        NoGapsCache.mark("page-count-done, sizes cached=" + ok);
+        return ok;
     }
 
     public static void save(PageCacheFile f, CodecPageInfo[] infos) {
-        if (!enabled) {
-            f.save(infos);
+        f.save(infos);
+        try {
+            final FileWriter w = new FileWriter(keyFile(f));
+            try {
+                w.write(layoutKey);
+            } finally {
+                w.close();
+            }
+        } catch (Throwable e) {
         }
+        NoGapsCache.mark("page-sizes-saved");
     }
 
     public static void fixInfo(MuPdfDocument doc, CodecPageInfo info, int index, boolean epub) {
@@ -314,9 +358,15 @@ public final class NoGaps {
         }
     }
 
+    private static boolean firstCrop = true;
+
     public static void crop(MuPdfPage page, RectF box) {
         if (!enabled) {
             return;
+        }
+        if (firstCrop) {
+            firstCrop = false;
+            NoGapsCache.mark("first-page-crop");
         }
         try {
             if (page.muPdfDocument == null || !ExtUtils.isTextFomat(page.muPdfDocument.getPath())) {

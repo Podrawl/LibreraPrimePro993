@@ -59,7 +59,9 @@ def doc(s):
 
     invoke-static {}, %s->clear()V
 
-'''%(NG,NG),1)
+    invoke-static {p1, p2, p3}, %s->layout(III)V
+
+'''%(NG,NG,NG),1)
     s=s.replace('''.method public getPageInfo(I)Lorg/ebookdroid/core/codec/CodecPageInfo;
     .locals 3
 ''','''.method public getPageInfo(I)Lorg/ebookdroid/core/codec/CodecPageInfo;
@@ -190,3 +192,9 @@ def acc(s):
     move-result-object v8
 '''%NC)
 rw('org/ebookdroid/droids/mupdf/codec/MuPdfDocument.smali',acc)
+
+def t0(s):
+    i=s.index('.method public openDocument(Ljava/lang/String;Ljava/lang/String;)Lorg/ebookdroid/core/codec/CodecDocument;')
+    j=s.index('.locals',i); k=s.index('\n',j)
+    return s[:k+1]+'\n    invoke-static {}, %s->t0()V\n'%NC+s[k+1:]
+rw('org/ebookdroid/core/codec/AbstractCodecContext.smali',t0)
