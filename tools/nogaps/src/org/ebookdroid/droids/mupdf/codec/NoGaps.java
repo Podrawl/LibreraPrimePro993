@@ -294,8 +294,21 @@ public final class NoGaps {
     private static volatile String layoutKey = "";
 
     /** Called as the page count is asked for: what the saved page sizes have to match. */
+    private static volatile boolean keySet;
+
+    /** A book starts opening: the next layout names the saved sizes. */
+    static void resetKey() {
+        keySet = false;
+    }
+
     public static void layout(int w, int h, int size) {
-        layoutKey = w + "x" + h + "s" + size + "e" + (enabled ? 1 : 0) + "f" + HEIGHT_FACTOR;
+        // The book is laid out twice as it opens (the view's size, then the screen's). The sizes
+        // are asked for after the first and saved after the second, so the first one names them:
+        // a key that followed the last layout never matched on the next opening.
+        if (!keySet) {
+            keySet = true;
+            layoutKey = w + "x" + h + "s" + size + "e" + (enabled ? 1 : 0) + "f" + HEIGHT_FACTOR;
+        }
         NoGapsCache.mark("page-count-start " + layoutKey);
     }
 

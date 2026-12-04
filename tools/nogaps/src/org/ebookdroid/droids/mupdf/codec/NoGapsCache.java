@@ -22,6 +22,7 @@ public final class NoGapsCache {
     /** A book starts opening: the times in /sdcard/Download/librera-tempo.txt count from here. */
     public static void t0() {
         t0 = System.currentTimeMillis();
+        NoGaps.resetKey();
         mark("open-start");
     }
 
