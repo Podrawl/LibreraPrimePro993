@@ -95,7 +95,7 @@ android {
         }
         debug {
             // lets the mod sit beside the official app instead of replacing it
-            applicationIdSuffix = ".mod"
+            applicationIdSuffix = ".cache"
             debuggable = true
         }
     }

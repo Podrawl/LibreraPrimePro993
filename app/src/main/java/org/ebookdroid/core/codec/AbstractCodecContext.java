@@ -50,15 +50,26 @@ public abstract class AbstractCodecContext implements CodecContext {
         return openDocument;
     }
 
+    private static final long BOOK_CACHE_MAX_BYTES = 600L * 1024 * 1024;
+
     public void removeTempFilesIfCancel() {
         LOG.d("removeTempFiles2", "remove temp files", TempHolder.get().loadingCancelled.get());
         if (TempHolder.get().loadingCancelled.get()) {
-            //recycle();
+            // Only a converted copy cut short is dropped. Everything else in the cache folders
+            // (finished copies, saved layouts, tables of contents) is what makes the next opening
+            // quick, and was being thrown away whenever the app was merely sent to the background.
             try {
                 Thread.sleep(1000);
-                CacheZipUtils.removeFiles(CacheZipUtils.CACHE_BOOK_DIR.listFiles());
-                CacheZipUtils.removeFiles(CacheZipUtils.CACHE_TEMP.listFiles());
-            }catch (Exception e){
+                final File[] files = CacheZipUtils.CACHE_BOOK_DIR.listFiles();
+                if (files != null) {
+                    for (File f : files) {
+                        if (f.isFile() && f.getName().endsWith(".epub")
+                                && !new net.lingala.zip4j.ZipFile(f).isValidZipFile()) {
+                            LOG.d("removeTempFiles2", "drop incomplete copy", f.getName(), f.delete());
+                        }
+                    }
+                }
+            } catch (Exception e) {
                 LOG.w(e);
             }
         }
@@ -89,7 +100,10 @@ public abstract class AbstractCodecContext implements CodecContext {
 
         File cacheFileName = getCacheFileName(fileNameOriginal + getFileNameSalt(fileNameOriginal));
         if (!BookType.ODT.is(fileNameOriginal)) {
-            CacheZipUtils.removeFiles(CacheZipUtils.CACHE_BOOK_DIR.listFiles(), cacheFileName);
+            // The converted copies of the books read lately stay (up to a size), so that going back
+            // to a book does not convert and lay it out all over again
+            CacheZipUtils.pruneOldest(CacheZipUtils.CACHE_BOOK_DIR, BOOK_CACHE_MAX_BYTES,
+                    cacheFileName == null ? null : cacheFileName.getName());
             CacheZipUtils.removeDirs(CacheZipUtils.CACHE_BOOK_DIR.listFiles(), new File(cacheFileName+"-source"));
         }
 

@@ -89,6 +89,54 @@ public class CacheZipUtils {
         }
     }
 
+    /**
+     * Where MuPDF keeps its saved layout of each reflowable book (the "+accel" files). It lives
+     * beside the other caches but in a folder nothing empties: the layout of a long book takes
+     * many seconds to work out, and the saved copy is what makes opening it again quick.
+     */
+    public static File accelDir() {
+        File parent = CACHE_BOOK_DIR != null ? CACHE_BOOK_DIR.getParentFile() : null;
+        if (parent == null) {
+            return CACHE_TEMP;
+        }
+        File dir = new File(parent, "Accel");
+        if (!dir.isDirectory()) {
+            dir.mkdirs();
+        }
+        return dir;
+    }
+
+    /**
+     * Keeps a cache folder under a size, dropping the oldest files first. A file whose name starts
+     * with keepPrefix (the book being opened) is never dropped. Files are not touched, so their
+     * dates stay what they were when written.
+     */
+    public static void pruneOldest(File dir, long maxBytes, String keepPrefix) {
+        try {
+            final File[] files = dir == null ? null : dir.listFiles();
+            if (files == null) {
+                return;
+            }
+            Arrays.sort(files, new Comparator<File>() {
+                @Override public int compare(File a, File b) {
+                    return Long.compare(b.lastModified(), a.lastModified());
+                }
+            });
+            long total = 0;
+            for (File f : files) {
+                if (!f.isFile() || f.getName().equals("outline")) {
+                    continue;
+                }
+                total += f.length();
+                if (total > maxBytes && (keepPrefix == null || !f.getName().startsWith(keepPrefix))) {
+                    LOG.d("pruneOldest", f.getName(), f.delete());
+                }
+            }
+        } catch (Exception e) {
+            LOG.e(e);
+        }
+    }
+
     public static void emptyAllCacheDirs() {
         CacheZipUtils.removeFiles(CacheZipUtils.CACHE_BOOK_DIR.listFiles());
         CacheZipUtils.removeFiles(CacheZipUtils.CACHE_TEMP.listFiles());
