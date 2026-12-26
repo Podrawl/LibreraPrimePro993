@@ -4,6 +4,9 @@
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
+#include <signal.h>
+#include <unistd.h>
+#include <fcntl.h>
 #include <mupdf/fitz.h>
 
 static double now_ms(void) {
@@ -12,13 +15,34 @@ static double now_ms(void) {
     return ts.tv_sec * 1000.0 + ts.tv_nsec / 1e6;
 }
 
-#define LOGF(...) do { n += snprintf(buf + n, sizeof(buf) - n, __VA_ARGS__); } while (0)
+static int logfd = -1;
+static volatile const char *step = "start";
+
+static void on_signal(int sig) {
+    char m[160];
+    int k = snprintf(m, sizeof(m), "CRASH signal %d during: %s\n", sig, (const char *) step);
+    if (logfd >= 0) write(logfd, m, k);
+    signal(sig, SIG_DFL);
+    raise(sig);
+}
+
+// every line goes to the buffer (returned at the end) and straight to the file, so a crash still leaves the trail
+#define LOGF(...) do { int before = n; n += snprintf(buf + n, sizeof(buf) - n, __VA_ARGS__); \
+    if (logfd >= 0) write(logfd, buf + before, n - before); } while (0)
+#define STEP(name) do { step = name; if (logfd >= 0) { write(logfd, "-> ", 3); write(logfd, name, strlen(name)); write(logfd, "\n", 1); } } while (0)
 
 JNIEXPORT jstring JNICALL
-Java_org_ebookdroid_droids_mupdf_codec_NoGapsCache_bench(JNIEnv *env, jclass cls, jstring jpath, jint w, jint h, jfloat em) {
+Java_org_ebookdroid_droids_mupdf_codec_NoGapsCache_bench(JNIEnv *env, jclass cls, jstring jpath, jint w, jint h, jfloat em, jstring jlog) {
     static char buf[8192];
     int n = 0;
+    const char *logpath = (*env)->GetStringUTFChars(env, jlog, NULL);
+    logfd = open(logpath, O_WRONLY | O_APPEND | O_CREAT, 0644);
+    (*env)->ReleaseStringUTFChars(env, jlog, logpath);
+    signal(SIGSEGV, on_signal);
+    signal(SIGABRT, on_signal);
+    signal(SIGBUS, on_signal);
     const char *path = (*env)->GetStringUTFChars(env, jpath, NULL);
+    STEP("new context");
     fz_context *ctx = fz_new_context(NULL, NULL, 64 << 20);
     if (!ctx) {
         (*env)->ReleaseStringUTFChars(env, jpath, path);
@@ -31,24 +55,30 @@ Java_org_ebookdroid_droids_mupdf_codec_NoGapsCache_bench(JNIEnv *env, jclass cls
     double t;
     LOGF("file: %s\nlayout %dx%d em=%.1f\n", path, (int) w, (int) h, (double) em);
     fz_try(ctx) {
+        STEP("register handlers");
         fz_register_document_handlers(ctx);
         t = now_ms();
+        STEP("open document");
         doc = fz_open_document(ctx, path);
         LOGF("open: %.0f ms\n", now_ms() - t);
         t = now_ms();
+        STEP("layout");
         fz_layout_document(ctx, doc, (float) w, (float) h, em);
         LOGF("fz_layout_document: %.0f ms\n", now_ms() - t);
         t = now_ms();
+        STEP("count chapters");
         int nch = fz_count_chapters(ctx, doc);
         LOGF("fz_count_chapters: %d chapters, %.0f ms\n", nch, now_ms() - t);
         int order[3] = { nch / 2, nch - 1, 0 };
         for (int i = 0; i < 3; i++) {
             t = now_ms();
+            STEP("count pages of one chapter");
             int np = fz_count_chapter_pages(ctx, doc, order[i]);
             LOGF("chapter %d alone (cold): %d pages, %.0f ms\n", order[i], np, now_ms() - t);
         }
         // load + render the first page of the middle chapter
         t = now_ms();
+        STEP("load chapter page");
         page = fz_load_chapter_page(ctx, doc, nch / 2, 0);
         double t_load = now_ms() - t;
         fz_rect r = fz_bound_page(ctx, page);
@@ -57,6 +87,7 @@ Java_org_ebookdroid_droids_mupdf_codec_NoGapsCache_bench(JNIEnv *env, jclass cls
         fz_clear_pixmap_with_value(ctx, pix, 255);
         fz_matrix m = { 1, 0, 0, 1, 0, 0 };
         dev = fz_new_draw_device(ctx, m, pix);
+        STEP("render page");
         fz_run_page(ctx, page, dev, m, NULL);
         fz_close_device(ctx, dev);
         LOGF("load page of middle chapter: %.0f ms; load+render: %.0f ms\n", t_load, now_ms() - t);
@@ -64,6 +95,7 @@ Java_org_ebookdroid_droids_mupdf_codec_NoGapsCache_bench(JNIEnv *env, jclass cls
         t = now_ms();
         long total = 0;
         for (int c = 0; c < nch; c++) {
+            STEP("count all chapters");
             total += fz_count_chapter_pages(ctx, doc, c);
         }
         LOGF("remaining chapters (all): %.0f ms, %ld pages in total\n", now_ms() - t, total);
@@ -80,9 +112,11 @@ Java_org_ebookdroid_droids_mupdf_codec_NoGapsCache_bench(JNIEnv *env, jclass cls
     // reference: the way the app does it now (fresh document, count every page at once)
     fz_document *doc2 = NULL;
     fz_try(ctx) {
+        STEP("reference: open");
         doc2 = fz_open_document(ctx, path);
         fz_layout_document(ctx, doc2, (float) w, (float) h, em);
         t = now_ms();
+        STEP("reference: count pages");
         int pages = fz_count_pages(ctx, doc2);
         LOGF("REFERENCE fz_count_pages on a fresh document: %d pages, %.0f ms\n", pages, now_ms() - t);
     }

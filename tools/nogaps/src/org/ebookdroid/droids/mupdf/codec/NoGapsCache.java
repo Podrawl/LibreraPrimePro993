@@ -26,7 +26,7 @@ public final class NoGapsCache {
         mark("open-start");
     }
 
-    public static native String bench(String path, int w, int h, float em);
+    public static native String bench(String path, int w, int h, float em, String log);
 
     private static volatile boolean probing;
 
@@ -51,7 +51,7 @@ public final class NoGapsCache {
                         Thread.sleep(25000);
                         write(out, "started, if this stays the only line the test crashed\n" + path + "\n");
                         System.loadLibrary("fasttest");
-                        write(out, bench(path, 1080, 2356, 24f));
+                        write(out, bench(path, 1080, 2356, 24f, out.getPath()));
                     } catch (Throwable e) {
                         write(out, "failed: " + e);
                     }
