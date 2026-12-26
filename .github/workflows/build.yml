@@ -1,7 +1,7 @@
 name: Build APK
 on:
   push:
-    branches: [edit, edit-cache]
+    branches: [edit, edit-cache, fast-epub-test]
     paths-ignore: ['README.md']
   workflow_dispatch:
 jobs:
