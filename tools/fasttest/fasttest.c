@@ -98,6 +98,10 @@ Java_org_ebookdroid_droids_mupdf_codec_NoGapsCache_bench(JNIEnv *env, jclass cls
         STEP("register handlers");
         fz_register_document_handlers(ctx);
         t = now_ms();
+        // the Librera build parses a user stylesheet while reading a chapter; a context without one crashed in fz_parse_css
+        STEP("set user css");
+        fz_set_user_css(ctx, "p { margin: 0; }");
+        fz_set_use_document_css(ctx, 1);
         STEP("open document");
         doc = fz_open_document(ctx, path);
         LOGF("open: %.0f ms\n", now_ms() - t);
