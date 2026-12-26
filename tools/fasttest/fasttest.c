@@ -7,6 +7,8 @@
 #include <signal.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <unwind.h>
+#include <dlfcn.h>
 #include <mupdf/fitz.h>
 
 static double now_ms(void) {
@@ -18,12 +20,52 @@ static double now_ms(void) {
 static int logfd = -1;
 static volatile const char *step = "start";
 
-static void on_signal(int sig) {
-    char m[160];
-    int k = snprintf(m, sizeof(m), "CRASH signal %d during: %s\n", sig, (const char *) step);
+struct bt { int depth; };
+
+static _Unwind_Reason_Code unwind_cb(struct _Unwind_Context *uc, void *arg) {
+    struct bt *b = (struct bt *) arg;
+    uintptr_t pc = _Unwind_GetIP(uc);
+    if (pc && b->depth < 14) {
+        Dl_info info;
+        char m[300];
+        int k;
+        if (dladdr((void *) pc, &info) && info.dli_fname) {
+            k = snprintf(m, sizeof(m), "  #%d pc %p %s+0x%lx (%s)\n", b->depth, (void *) pc,
+                         info.dli_sname ? info.dli_sname : "?", info.dli_saddr ? (long) (pc - (uintptr_t) info.dli_saddr) : 0L,
+                         strrchr(info.dli_fname, '/') ? strrchr(info.dli_fname, '/') + 1 : info.dli_fname);
+        } else {
+            k = snprintf(m, sizeof(m), "  #%d pc %p\n", b->depth, (void *) pc);
+        }
+        if (logfd >= 0) write(logfd, m, k);
+        b->depth++;
+    }
+    return b->depth >= 14 ? _URC_END_OF_STACK : _URC_NO_REASON;
+}
+
+static void on_signal(int sig, siginfo_t *si, void *uctx) {
+    char m[200];
+    int k = snprintf(m, sizeof(m), "CRASH signal %d fault address %p during: %s\n", sig, si ? si->si_addr : NULL, (const char *) step);
     if (logfd >= 0) write(logfd, m, k);
+    struct bt b = { 0 };
+    _Unwind_Backtrace(unwind_cb, &b);
     signal(sig, SIG_DFL);
     raise(sig);
+}
+
+static void install_handlers(void) {
+    static char altstack[1 << 16];
+    stack_t ss;
+    ss.ss_sp = altstack;
+    ss.ss_size = sizeof(altstack);
+    ss.ss_flags = 0;
+    sigaltstack(&ss, NULL);
+    struct sigaction sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_sigaction = on_signal;
+    sa.sa_flags = SA_SIGINFO | SA_ONSTACK;
+    sigaction(SIGSEGV, &sa, NULL);
+    sigaction(SIGABRT, &sa, NULL);
+    sigaction(SIGBUS, &sa, NULL);
 }
 
 // every line goes to the buffer (returned at the end) and straight to the file, so a crash still leaves the trail
@@ -38,9 +80,7 @@ Java_org_ebookdroid_droids_mupdf_codec_NoGapsCache_bench(JNIEnv *env, jclass cls
     const char *logpath = (*env)->GetStringUTFChars(env, jlog, NULL);
     logfd = open(logpath, O_WRONLY | O_APPEND | O_CREAT, 0644);
     (*env)->ReleaseStringUTFChars(env, jlog, logpath);
-    signal(SIGSEGV, on_signal);
-    signal(SIGABRT, on_signal);
-    signal(SIGBUS, on_signal);
+    install_handlers();
     const char *path = (*env)->GetStringUTFChars(env, jpath, NULL);
     STEP("new context");
     fz_context *ctx = fz_new_context(NULL, NULL, 64 << 20);

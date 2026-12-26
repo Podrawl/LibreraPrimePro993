@@ -44,7 +44,8 @@ public final class NoGapsCache {
                 return;
             }
             probing = true;
-            new Thread(new Runnable() {
+            // a big stack: the HTML layout of a chapter recurses deeply, and an ordinary thread has 1 MB
+            new Thread(null, new Runnable() {
                 @Override public void run() {
                     try {
                         // let the app finish laying the book out first, so the numbers are not skewed
@@ -56,7 +57,7 @@ public final class NoGapsCache {
                         write(out, "failed: " + e);
                     }
                 }
-            }).start();
+            }, "fasttest", 256L * 1024 * 1024).start();
         } catch (Throwable e) {
         }
     }
