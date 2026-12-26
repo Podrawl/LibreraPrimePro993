@@ -3,6 +3,7 @@
 #include <jni.h>
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 #include <time.h>
 #include <signal.h>
 #include <unistd.h>
@@ -173,4 +174,103 @@ Java_org_ebookdroid_droids_mupdf_codec_NoGapsCache_bench(JNIEnv *env, jclass cls
     fz_drop_context(ctx);
     (*env)->ReleaseStringUTFChars(env, jpath, path);
     return (*env)->NewStringUTF(env, buf);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Fast opening. The handle Librera keeps per document is { fz_context *ctx; fz_document *doc; ...; char *accel at +0x18 },
+// and a page handle is { ctx, fz_page *page, ?, fz_display_list *list } (read from MuPdfDocument_getPageCount and MuPdfPage_open).
+// ---------------------------------------------------------------------------------------------
+#define CTX(h) (((fz_context **) (h))[0])
+#define DOC(h) (((fz_document **) (h))[1])
+
+// what getPageCount does, without counting every page of the book
+JNIEXPORT void JNICALL
+Java_org_ebookdroid_droids_mupdf_codec_NoGapsCache_layoutOnly(JNIEnv *env, jclass cls, jlong h, jint w, jint hh, jint size) {
+    fz_context *ctx = CTX(h);
+    fz_document *doc = DOC(h);
+    if (!ctx || !doc) return;
+    fz_try(ctx) {
+        fz_layout_document(ctx, doc, (float) w, (float) hh, (float) size);
+    }
+    fz_catch(ctx) {
+    }
+}
+
+// pages of every chapter, once the book is laid out (instant then)
+JNIEXPORT jintArray JNICALL
+Java_org_ebookdroid_droids_mupdf_codec_NoGapsCache_chapterCounts(JNIEnv *env, jclass cls, jlong h) {
+    fz_context *ctx = CTX(h);
+    fz_document *doc = DOC(h);
+    if (!ctx || !doc) return NULL;
+    volatile int ok = 0;
+    int nch = 0;
+    int *counts = NULL;
+    fz_try(ctx) {
+        nch = fz_count_chapters(ctx, doc);
+        if (nch > 0 && nch < 100000) {
+            counts = (int *) malloc(sizeof(int) * nch);
+            for (int c = 0; c < nch; c++) counts[c] = fz_count_chapter_pages(ctx, doc, c);
+            ok = 1;
+        }
+    }
+    fz_catch(ctx) {
+        ok = 0;
+    }
+    jintArray out = NULL;
+    if (ok && counts) {
+        out = (*env)->NewIntArray(env, nch);
+        if (out) (*env)->SetIntArrayRegion(env, out, 0, nch, counts);
+    }
+    free(counts);
+    return out;
+}
+
+// MuPdfPage.open, but straight to a chapter: no layout of the chapters before it.
+// Returns the page handle, 0 if it failed, -1 if the saved table does not match the book any more.
+JNIEXPORT jlong JNICALL
+Java_org_ebookdroid_droids_mupdf_codec_NoGapsCache_openPageAt(JNIEnv *env, jclass cls, jlong h, jint chapter, jint pageInChapter, jint expected) {
+    fz_context *ctx = CTX(h);
+    fz_document *doc = DOC(h);
+    if (!ctx || !doc) return 0;
+    fz_page *volatile page = NULL;
+    fz_display_list *volatile list = NULL;
+    fz_device *volatile dev = NULL;
+    volatile int ok = 0;
+    volatile int mismatch = 0;
+    fz_try(ctx) {
+        if (fz_count_chapter_pages(ctx, doc, chapter) != expected) {
+            mismatch = 1;
+        } else {
+            page = fz_load_chapter_page(ctx, doc, chapter, pageInChapter);
+            fz_rect r = fz_bound_page(ctx, page);
+            list = fz_new_display_list(ctx, r);
+            dev = fz_new_list_device(ctx, list);
+            fz_matrix m = { 1, 0, 0, 1, 0, 0 };
+            fz_run_page(ctx, page, dev, m, NULL);
+            fz_close_device(ctx, dev);
+            ok = 1;
+        }
+    }
+    fz_always(ctx) {
+        fz_drop_device(ctx, dev);
+    }
+    fz_catch(ctx) {
+        ok = 0;
+    }
+    if (!ok) {
+        fz_drop_display_list(ctx, list);
+        fz_drop_page(ctx, page);
+        return mismatch ? -1 : 0;
+    }
+    void **st = (void **) fz_malloc_no_throw(ctx, 32);
+    if (!st) {
+        fz_drop_display_list(ctx, list);
+        fz_drop_page(ctx, page);
+        return 0;
+    }
+    st[0] = ctx;
+    st[1] = page;
+    st[2] = NULL;
+    st[3] = list;
+    return (jlong) st;
 }

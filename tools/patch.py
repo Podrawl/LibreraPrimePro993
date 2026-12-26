@@ -196,7 +196,7 @@ rw('org/ebookdroid/droids/mupdf/codec/MuPdfDocument.smali',acc)
 def t0(s):
     i=s.index('.method public openDocument(Ljava/lang/String;Ljava/lang/String;)Lorg/ebookdroid/core/codec/CodecDocument;')
     j=s.index('.locals',i); k=s.index('\n',j)
-    return s[:k+1]+'\n    invoke-static {}, %s->t0()V\n\n    invoke-static {p1}, %s->probe(Ljava/lang/String;)V\n'%(NC,NC)+s[k+1:]
+    return s[:k+1]+'\n    invoke-static {}, %s->t0()V\n\n'%NC+s[k+1:]
 rw('org/ebookdroid/core/codec/AbstractCodecContext.smali',t0)
 
 def cnt(s):
@@ -216,3 +216,24 @@ def ok(s):
     m=m.replace(b,b+'\n    invoke-static {p0}, %s->outlineKey(Ljava/lang/String;)Ljava/lang/String;\n\n    move-result-object p0\n'%NG)
     return s[:i]+m+s[j:]
 rw('com/foobnix/ext/CacheZipUtils.smali',ok)
+
+# Fast opening: page table
+def fast_doc(s):
+    a='    invoke-static/range {v0 .. v9}, Lorg/ebookdroid/droids/mupdf/codec/MuPdfDocument;->open(IILjava/lang/String;Ljava/lang/String;Ljava/lang/String;IFILjava/lang/String;I)J'
+    assert s.count(a)==1
+    s=s.replace(a,'    invoke-static {p1, p3, v5, v6}, %s->doc(Ljava/lang/String;Ljava/lang/String;IF)V\n\n'%NC+a)
+    b='    invoke-static {p1, p2, p3, p4, p5}, Lorg/ebookdroid/droids/mupdf/codec/MuPdfDocument;->getPageCount(JIII)I'
+    assert s.count(b)==1
+    s=s.replace(b,'    invoke-static {p1, p2, p3, p4, p5}, %s->nativeCount(JIII)I'%NC)
+    c='.method private static native getPageCount(JIII)I'
+    assert s.count(c)==1
+    return s.replace(c,'.method static native getPageCount(JIII)I')
+rw('org/ebookdroid/droids/mupdf/codec/MuPdfDocument.smali',fast_doc)
+def fast_page(s):
+    a='    invoke-static {v0, v1, p1}, Lorg/ebookdroid/droids/mupdf/codec/MuPdfPage;->open(JI)J'
+    assert s.count(a)==1
+    s=s.replace(a,'    invoke-static {v0, v1, p1}, %s->openPage(JI)J'%NC)
+    c='.method private static native open(JI)J'
+    assert s.count(c)==1
+    return s.replace(c,'.method static native open(JI)J')
+rw('org/ebookdroid/droids/mupdf/codec/MuPdfPage.smali',fast_page)
