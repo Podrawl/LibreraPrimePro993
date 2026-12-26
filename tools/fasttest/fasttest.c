@@ -253,6 +253,13 @@ Java_org_ebookdroid_droids_mupdf_codec_NoGapsCache_chapterCounts(JNIEnv *env, jc
     return out;
 }
 
+static volatile int g_actual = -1;
+
+JNIEXPORT jint JNICALL
+Java_org_ebookdroid_droids_mupdf_codec_NoGapsCache_lastActual(JNIEnv *env, jclass cls) {
+    return g_actual;
+}
+
 // MuPdfPage.open, but straight to a chapter: no layout of the chapters before it.
 // Returns the page handle, 0 if it failed, -1 if the saved table does not match the book any more.
 JNIEXPORT jlong JNICALL
@@ -266,7 +273,9 @@ Java_org_ebookdroid_droids_mupdf_codec_NoGapsCache_openPageAt(JNIEnv *env, jclas
     volatile int ok = 0;
     volatile int mismatch = 0;
     fz_try(ctx) {
-        if (fz_count_chapter_pages(ctx, doc, chapter) != expected) {
+        int actual = fz_count_chapter_pages(ctx, doc, chapter);
+        if (actual != expected) {
+            g_actual = actual;
             mismatch = 1;
         } else {
             page = fz_load_chapter_page(ctx, doc, chapter, pageInChapter);

@@ -35,6 +35,10 @@ public final class NoGapsCache {
 
     public static native int[] chapterCounts(long handle);
 
+    public static native int lastActual();
+
+    private static volatile File usedTable;
+
     public static native long openPageAt(long handle, int chapter, int pageInChapter, int expected);
 
     private static volatile String sig = "";
@@ -64,7 +68,7 @@ public final class NoGapsCache {
         try {
             if (fname != null && fname.toLowerCase().endsWith(".epub")) {
                 final File f = new File(fname);
-                sig = fname + "|" + f.lastModified() + "|" + f.length() + "|" + (css == null ? 0 : css.hashCode()) + "|" + flag + "|" + imageScale;
+                sig = "v2|" + fname + "|" + f.lastModified() + "|" + f.length() + "|" + (css == null ? 0 : css.hashCode()) + "|" + flag + "|" + imageScale;
             }
         } catch (Throwable e) {
             sig = "";
@@ -114,6 +118,7 @@ public final class NoGapsCache {
                             throw new IllegalStateException("not the expected libMuPDF build");
                         }
                         fastHandle = handle;
+                        usedTable = f;
                         cum = c;
                         mark("page table from disk, " + (c.length - 1) + " chapters, " + c[c.length - 1] + " pages");
                         return c[c.length - 1];
@@ -178,7 +183,14 @@ public final class NoGapsCache {
                     if (r < 0) {
                         // the book no longer lays out the way the table says: forget it
                         cum = null;
-                        mark("page table does not match the book, dropped");
+                        mark("page table does not match the book (chapter " + lo + ": table says " + (t[lo + 1] - t[lo]) + " pages, MuPDF says " + lastActual() + "), dropped and deleted");
+                        try {
+                            final File bad = usedTable;
+                            if (bad != null) {
+                                bad.delete();
+                            }
+                        } catch (Throwable e) {
+                        }
                     }
                 }
             } catch (Throwable e) {
