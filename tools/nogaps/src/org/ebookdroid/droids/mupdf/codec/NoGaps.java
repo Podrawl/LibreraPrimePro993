@@ -297,7 +297,7 @@ public final class NoGaps {
     /** 1 portrait, 2 landscape, 0 unknown: each orientation keeps its own saved layout. */
     static int orientation() {
         try {
-            return owner.getResources().getConfiguration().orientation;
+            return ((android.content.Context) owner).getResources().getConfiguration().orientation;
         } catch (Throwable e) {
             return 0;
         }
