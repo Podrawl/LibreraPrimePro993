@@ -183,17 +183,45 @@ Java_org_ebookdroid_droids_mupdf_codec_NoGapsCache_bench(JNIEnv *env, jclass cls
 #define CTX(h) (((fz_context **) (h))[0])
 #define DOC(h) (((fz_document **) (h))[1])
 
-// what getPageCount does, without counting every page of the book
-JNIEXPORT void JNICALL
+// Librera's getPageCount stores the font size in a global of libMuPDF before it lays the book out
+// (`str w23, [x8, #0x620]` with x8 = page 0x148f000 in the 9.4.8 build), and the layout reads it. Without that store the
+// layout comes out different from the one the saved table was made with. The address is only valid for that exact build,
+// so it is checked against where the JNI function sits (0xf11db0 in the same build).
+#define GETPAGECOUNT_SYM "Java_org_ebookdroid_droids_mupdf_codec_MuPdfDocument_getPageCount"
+#define GETPAGECOUNT_OFF 0xf11db0UL
+#define FONTSIZE_GLOBAL_OFF 0x148f620UL
+
+static int *font_size_global(void) {
+    static int *cached = NULL;
+    static int tried = 0;
+    if (tried) return cached;
+    tried = 1;
+    void *lib = dlopen("libMuPDF.so", RTLD_NOW | RTLD_NOLOAD);
+    if (!lib) return NULL;
+    void *fn = dlsym(lib, GETPAGECOUNT_SYM);
+    Dl_info info;
+    if (!fn || !dladdr(fn, &info) || !info.dli_fbase) return NULL;
+    if ((unsigned long) ((char *) fn - (char *) info.dli_fbase) != GETPAGECOUNT_OFF) return NULL;
+    cached = (int *) ((char *) info.dli_fbase + FONTSIZE_GLOBAL_OFF);
+    return cached;
+}
+
+// what getPageCount does, without counting every page of the book. Returns 1 if done, 0 if this build is not the expected one.
+JNIEXPORT jint JNICALL
 Java_org_ebookdroid_droids_mupdf_codec_NoGapsCache_layoutOnly(JNIEnv *env, jclass cls, jlong h, jint w, jint hh, jint size) {
     fz_context *ctx = CTX(h);
     fz_document *doc = DOC(h);
-    if (!ctx || !doc) return;
+    if (!ctx || !doc) return 0;
+    int *g = font_size_global();
+    if (!g) return 0;
+    *g = size;
     fz_try(ctx) {
         fz_layout_document(ctx, doc, (float) w, (float) hh, (float) size);
     }
     fz_catch(ctx) {
+        return 0;
     }
+    return 1;
 }
 
 // pages of every chapter, once the book is laid out (instant then)

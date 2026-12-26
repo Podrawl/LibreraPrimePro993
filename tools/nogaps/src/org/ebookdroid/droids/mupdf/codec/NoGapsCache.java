@@ -31,7 +31,7 @@ public final class NoGapsCache {
 
     // ---- fast opening: the page table of a book, saved, so a laid-out book is not needed to open it ----
 
-    public static native void layoutOnly(long handle, int w, int h, int size);
+    public static native int layoutOnly(long handle, int w, int h, int size);
 
     public static native int[] chapterCounts(long handle);
 
@@ -110,7 +110,9 @@ public final class NoGapsCache {
                         for (int i = 0; i < c.length; i++) {
                             c[i] = Integer.parseInt(parts[i]);
                         }
-                        layoutOnly(handle, w, h, size);
+                        if (layoutOnly(handle, w, h, size) != 1) {
+                            throw new IllegalStateException("not the expected libMuPDF build");
+                        }
                         fastHandle = handle;
                         cum = c;
                         mark("page table from disk, " + (c.length - 1) + " chapters, " + c[c.length - 1] + " pages");
