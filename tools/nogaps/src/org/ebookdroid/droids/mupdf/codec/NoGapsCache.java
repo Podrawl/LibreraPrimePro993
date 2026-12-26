@@ -54,16 +54,66 @@ public final class NoGapsCache {
     }
 
     private static volatile int countCalls;
+    private static volatile int firstW;
+    private static volatile int firstH;
 
-    private static File heightFile(int w, int size) {
+    private static File heightMap() {
+        final File dir = accelDir();
+        return dir == null ? null : new File(dir, "heights.txt");
+    }
+
+    /** The height the book ends up laid out with when the first layout asks for h, learned from earlier openings (any book, any font). */
+    private static int learnedHeight(int w, int h) {
         try {
-            final File dir = accelDir();
-            if (dir == null || sig.length() == 0) {
-                return null;
+            final File f = heightMap();
+            if (f != null && f.isFile()) {
+                final String key = NoGaps.orientation() + " " + w + " " + h + " ";
+                final BufferedReader r = new BufferedReader(new FileReader(f));
+                try {
+                    String line;
+                    while ((line = r.readLine()) != null) {
+                        if (line.startsWith(key)) {
+                            return Integer.parseInt(line.substring(key.length()).trim());
+                        }
+                    }
+                } finally {
+                    r.close();
+                }
             }
-            return new File(dir, "h-" + Integer.toHexString((sig + "|" + NoGaps.orientation() + "|" + w + "|" + size).hashCode()) + ".txt");
         } catch (Throwable e) {
-            return null;
+        }
+        return h;
+    }
+
+    private static void learnHeight(int w, int asked, int ended) {
+        try {
+            final File f = heightMap();
+            if (f == null) {
+                return;
+            }
+            final String key = NoGaps.orientation() + " " + w + " " + asked + " ";
+            final StringBuilder sb = new StringBuilder();
+            if (f.isFile()) {
+                final BufferedReader r = new BufferedReader(new FileReader(f));
+                try {
+                    String line;
+                    while ((line = r.readLine()) != null) {
+                        if (!line.startsWith(key) && sb.length() < 4000) {
+                            sb.append(line).append('\n');
+                        }
+                    }
+                } finally {
+                    r.close();
+                }
+            }
+            sb.append(key).append(ended).append('\n');
+            final FileWriter wr = new FileWriter(f);
+            try {
+                wr.write(sb.toString());
+            } finally {
+                wr.close();
+            }
+        } catch (Throwable e) {
         }
     }
 
@@ -72,40 +122,21 @@ public final class NoGapsCache {
      * if the book is laid out the same way as the saved one, counting its pages reads those numbers and parses nothing.
      * The app lays a book out twice as it opens, first with one view height and then with another, so the saved layout
      * (made by the second) never matched the first and the whole book was parsed on every opening, ~5 s. The first
-     * layout now uses the height the last opening ended with, so it matches.
+     * layout now uses the height the openings before it ended with, so it matches. That also keeps the page count of the
+     * first layout (which names the saved page sizes) the same from one opening to the next.
      */
     public static int nativeCount(long handle, int w, int h, int size) {
         final long t = System.currentTimeMillis();
         int useH = h;
-        final boolean first = ++countCalls == 1;
-        final File hf = heightFile(w, size);
-        try {
-            if (first && hf != null && hf.isFile()) {
-                final BufferedReader r = new BufferedReader(new FileReader(hf));
-                try {
-                    final int saved = Integer.parseInt(r.readLine().trim());
-                    if (saved > 0) {
-                        useH = saved;
-                    }
-                } finally {
-                    r.close();
-                }
-            }
-        } catch (Throwable e) {
-            useH = h;
+        final int call = ++countCalls;
+        if (call == 1) {
+            firstW = w;
+            firstH = h;
+            useH = learnedHeight(w, h);
+        } else if (call == 2 && w == firstW && h != firstH) {
+            learnHeight(w, firstH, h);
         }
         final int count = MuPdfDocument.getPageCount(handle, w, useH, size);
-        try {
-            if (hf != null && count > 0) {
-                final FileWriter wr = new FileWriter(hf);
-                try {
-                    wr.write(String.valueOf(useH));
-                } finally {
-                    wr.close();
-                }
-            }
-        } catch (Throwable e) {
-        }
         mark("page count " + count + " for height " + useH + (useH != h ? " (asked " + h + ")" : "") + ", took " + (System.currentTimeMillis() - t) + " ms");
         return count;
     }
