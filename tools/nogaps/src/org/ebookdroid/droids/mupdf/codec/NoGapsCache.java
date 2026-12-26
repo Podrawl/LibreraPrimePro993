@@ -30,41 +30,12 @@ public final class NoGapsCache {
         mark("open-start");
     }
 
-    // ---- fast opening: the page table of a book, saved, so a laid-out book is not needed to open it ----
-
-    public static native int layoutOnly(long handle, int w, int h, int size);
-
-    public static native int[] chapterCounts(long handle);
-
-    public static native int lastActual();
-
-    private static volatile File usedTable;
-
-    public static native long openPageAt(long handle, int chapter, int pageInChapter, int expected);
+    // ---- fast opening: see nativeCount ----
 
     private static volatile String sig = "";
-    private static volatile boolean libTried;
-    private static volatile boolean libOk;
-    private static volatile long fastHandle;
-    private static volatile int[] cum;
 
-    private static boolean lib() {
-        if (!libTried) {
-            libTried = true;
-            try {
-                System.loadLibrary("fasttest");
-                libOk = true;
-            } catch (Throwable e) {
-                libOk = false;
-            }
-        }
-        return libOk;
-    }
-
-    /** A book is about to be opened by MuPDF: what its saved page table has to match. */
+    /** A book is about to be opened by MuPDF: what its saved layout and learned height belong to. */
     public static void doc(String fname, String css, int flag, float imageScale) {
-        fastHandle = 0;
-        cum = null;
         sig = "";
         try {
             if (fname != null && fname.toLowerCase().endsWith(".epub")) {
@@ -73,18 +44,6 @@ public final class NoGapsCache {
             }
         } catch (Throwable e) {
             sig = "";
-        }
-    }
-
-    private static File tableFile(int w, int h, int size) {
-        try {
-            final File dir = accelDir();
-            if (dir == null) {
-                return null;
-            }
-            return new File(dir, "pages-" + Integer.toHexString((sig + "|" + w + "x" + h + "s" + size).hashCode()) + ".txt");
-        } catch (Throwable e) {
-            return null;
         }
     }
 
@@ -149,94 +108,6 @@ public final class NoGapsCache {
         }
         mark("page count " + count + " for height " + useH + (useH != h ? " (asked " + h + ")" : "") + ", took " + (System.currentTimeMillis() - t) + " ms");
         return count;
-    }
-
-    /** Stands in for the native page open: with a table it goes straight to the chapter. */
-    public static long openPage(long handle, int page) {
-        final int[] t = cum;
-        if (t != null && handle == fastHandle && page >= 1) {
-            try {
-                final int idx = page - 1;
-                int lo = 0;
-                int hi = t.length - 2;
-                while (lo < hi) {
-                    final int mid = (lo + hi + 1) >>> 1;
-                    if (t[mid] <= idx) {
-                        lo = mid;
-                    } else {
-                        hi = mid - 1;
-                    }
-                }
-                if (idx < t[t.length - 1]) {
-                    final long r = openPageAt(handle, lo, idx - t[lo], t[lo + 1] - t[lo]);
-                    if (r > 0) {
-                        return r;
-                    }
-                    if (r < 0) {
-                        // the book no longer lays out the way the table says: forget it
-                        cum = null;
-                        mark("page table does not match the book (chapter " + lo + ": table says " + (t[lo + 1] - t[lo]) + " pages, MuPDF says " + lastActual() + "), dropped and deleted");
-                        try {
-                            final File bad = usedTable;
-                            if (bad != null) {
-                                bad.delete();
-                            }
-                        } catch (Throwable e) {
-                        }
-                    }
-                }
-            } catch (Throwable e) {
-            }
-        }
-        return MuPdfPage.open(handle, page);
-    }
-
-    public static native String bench(String path, int w, int h, float em, String log);
-
-    private static volatile boolean probing;
-
-    /**
-     * One-off measurement, run once on the first EPUB opened: how long MuPDF takes to lay out a single
-     * chapter compared with the whole book. The result goes to /sdcard/Download/librera-fasttest.txt.
-     */
-    public static void probe(final String path) {
-        try {
-            if (path == null || probing || !path.toLowerCase().endsWith(".epub") || new File(path).length() < 1000000L) {
-                return;
-            }
-            final File out = new File("/sdcard/Download/librera-fasttest.txt");
-            if (out.exists() || !out.getParentFile().isDirectory()) {
-                return;
-            }
-            probing = true;
-            // a big stack: the HTML layout of a chapter recurses deeply, and an ordinary thread has 1 MB
-            new Thread(null, new Runnable() {
-                @Override public void run() {
-                    try {
-                        // let the app finish laying the book out first, so the numbers are not skewed
-                        Thread.sleep(25000);
-                        write(out, "started, if this stays the only line the test crashed\n" + path + "\n");
-                        System.loadLibrary("fasttest");
-                        write(out, bench(path, 1080, 2356, 24f, out.getPath()));
-                    } catch (Throwable e) {
-                        write(out, "failed: " + e);
-                    }
-                }
-            }, "fasttest", 256L * 1024 * 1024).start();
-        } catch (Throwable e) {
-        }
-    }
-
-    private static void write(File f, String text) {
-        try {
-            final java.io.FileWriter w = new java.io.FileWriter(f, false);
-            try {
-                w.write(text);
-            } finally {
-                w.close();
-            }
-        } catch (Throwable e) {
-        }
     }
 
     public static synchronized void mark(String what) {

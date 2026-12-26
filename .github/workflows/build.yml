@@ -34,14 +34,6 @@ jobs:
           unzip -l orig.apk | grep -E "dex|arsc|AndroidManifest|\.so|META-INF/[A-Z]"
           java -jar apktool.jar d -r -f -o src orig.apk
           python3 tools/patch.py src
-      - name: Compile native benchmark
-        run: |
-          git clone -q --depth 1 -b 1.23.7 https://github.com/ArtifexSoftware/mupdf mupdfsrc
-          mkdir -p stub && unzip -o -q orig.apk 'lib/arm64-v8a/libMuPDF.so' -d stub
-          NDK=${ANDROID_NDK_ROOT:-$ANDROID_NDK_LATEST_HOME}
-          CC=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang
-          $CC -shared -fPIC -O2 -Wl,--no-undefined -Wl,-z,max-page-size=16384 -I mupdfsrc/include tools/fasttest/fasttest.c -o libfasttest.so -Lstub/lib/arm64-v8a -lMuPDF -llog
-          ls -la libfasttest.so
       - name: Build (original dex files stay untouched)
         run: |
           # 1. assemble only the patched classes into a small dex
@@ -79,9 +71,6 @@ jobs:
           if extra:
               out.writestr('classes.dex',open('patchdex/classes.dex','rb').read(),zipfile.ZIP_DEFLATED)
               out.writestr(newname(len(dexes)+2),open('dexout/classes.dex','rb').read(),zipfile.ZIP_DEFLATED)
-          import os
-          if os.path.exists('libfasttest.so'):
-              out.writestr('lib/arm64-v8a/libfasttest.so',open('libfasttest.so','rb').read(),zipfile.ZIP_STORED)
           out.close()
           PY
             $BT/zipalign -p -f 4 r_$1.apk a_$1.apk

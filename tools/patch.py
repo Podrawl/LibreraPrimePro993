@@ -229,11 +229,4 @@ def fast_doc(s):
     assert s.count(c)==1
     return s.replace(c,'.method static native getPageCount(JIII)I')
 rw('org/ebookdroid/droids/mupdf/codec/MuPdfDocument.smali',fast_doc)
-def fast_page(s):
-    a='    invoke-static {v0, v1, p1}, Lorg/ebookdroid/droids/mupdf/codec/MuPdfPage;->open(JI)J'
-    assert s.count(a)==1
-    s=s.replace(a,'    invoke-static {v0, v1, p1}, %s->openPage(JI)J'%NC)
-    c='.method private static native open(JI)J'
-    assert s.count(c)==1
-    return s.replace(c,'.method static native open(JI)J')
-rw('org/ebookdroid/droids/mupdf/codec/MuPdfPage.smali',fast_page)
+
