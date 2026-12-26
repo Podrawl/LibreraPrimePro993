@@ -294,6 +294,15 @@ public final class NoGaps {
     private static volatile String layoutKey = "";
 
     /** Called as the page count is asked for: what the saved page sizes have to match. */
+    /** 1 portrait, 2 landscape, 0 unknown: each orientation keeps its own saved layout. */
+    static int orientation() {
+        try {
+            return owner.getResources().getConfiguration().orientation;
+        } catch (Throwable e) {
+            return 0;
+        }
+    }
+
     private static volatile int lastCount;
 
     /** The page count the layout ended up with. */

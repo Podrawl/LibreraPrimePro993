@@ -26,6 +26,7 @@ public final class NoGapsCache {
     public static void t0() {
         t0 = System.currentTimeMillis();
         NoGaps.resetKey();
+        countCalls = 0;
         mark("open-start");
     }
 
@@ -93,69 +94,60 @@ public final class NoGapsCache {
         return accelFolder;
     }
 
-    /** Stands in for the native getPageCount: with a saved table the book is only laid out as pages are asked for. */
+    private static volatile int countCalls;
+
+    private static File heightFile(int w, int size) {
+        try {
+            final File dir = accelDir();
+            if (dir == null || sig.length() == 0) {
+                return null;
+            }
+            return new File(dir, "h-" + Integer.toHexString((sig + "|" + NoGaps.orientation() + "|" + w + "|" + size).hashCode()) + ".txt");
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
+    /**
+     * MuPDF keeps, in the saved layout (the "+accel" file), how many pages each chapter has, but for ONE layout only:
+     * if the book is laid out the same way as the saved one, counting its pages reads those numbers and parses nothing.
+     * The app lays a book out twice as it opens, first with one view height and then with another, so the saved layout
+     * (made by the second) never matched the first and the whole book was parsed on every opening, ~5 s. The first
+     * layout now uses the height the last opening ended with, so it matches.
+     */
     public static int nativeCount(long handle, int w, int h, int size) {
+        final long t = System.currentTimeMillis();
+        int useH = h;
+        final boolean first = ++countCalls == 1;
+        final File hf = heightFile(w, size);
         try {
-            if (sig.length() > 0 && lib()) {
-                final File f = tableFile(w, h, size);
-                if (f != null && f.isFile()) {
-                    final BufferedReader r = new BufferedReader(new FileReader(f));
-                    String sg;
-                    String nums;
-                    try {
-                        sg = r.readLine();
-                        nums = r.readLine();
-                    } finally {
-                        r.close();
+            if (first && hf != null && hf.isFile()) {
+                final BufferedReader r = new BufferedReader(new FileReader(hf));
+                try {
+                    final int saved = Integer.parseInt(r.readLine().trim());
+                    if (saved > 0) {
+                        useH = saved;
                     }
-                    if (sig.equals(sg) && nums != null && nums.length() > 0) {
-                        final String[] parts = nums.split(",");
-                        final int[] c = new int[parts.length];
-                        for (int i = 0; i < c.length; i++) {
-                            c[i] = Integer.parseInt(parts[i]);
-                        }
-                        if (layoutOnly(handle, w, h, size) != 1) {
-                            throw new IllegalStateException("not the expected libMuPDF build");
-                        }
-                        fastHandle = handle;
-                        usedTable = f;
-                        cum = c;
-                        mark("page table from disk, " + (c.length - 1) + " chapters, " + c[c.length - 1] + " pages");
-                        return c[c.length - 1];
-                    }
+                } finally {
+                    r.close();
                 }
             }
         } catch (Throwable e) {
-            cum = null;
+            useH = h;
         }
-        fastHandle = 0;
-        cum = null;
-        final int count = MuPdfDocument.getPageCount(handle, w, h, size);
+        final int count = MuPdfDocument.getPageCount(handle, w, useH, size);
         try {
-            if (count > 0 && sig.length() > 0 && lib()) {
-                final int[] counts = chapterCounts(handle);
-                final File f = tableFile(w, h, size);
-                if (counts != null && counts.length > 0 && f != null) {
-                    final StringBuilder sb = new StringBuilder();
-                    long total = 0;
-                    for (int i = 0; i < counts.length; i++) {
-                        sb.append(total).append(',');
-                        total += counts[i];
-                    }
-                    sb.append(total);
-                    if (total == count) {
-                        final FileWriter wr = new FileWriter(f);
-                        try {
-                            wr.write(sig + "\n" + sb + "\n");
-                        } finally {
-                            wr.close();
-                        }
-                        mark("page table saved, " + counts.length + " chapters, " + total + " pages");
-                    }
+            if (hf != null && count > 0) {
+                final FileWriter wr = new FileWriter(hf);
+                try {
+                    wr.write(String.valueOf(useH));
+                } finally {
+                    wr.close();
                 }
             }
         } catch (Throwable e) {
         }
+        mark("page count " + count + " for height " + useH + (useH != h ? " (asked " + h + ")" : "") + ", took " + (System.currentTimeMillis() - t) + " ms");
         return count;
     }
 
@@ -301,7 +293,7 @@ public final class NoGapsCache {
             }
             prune(dir.listFiles(), ACCEL_MAX, f.getName());
             accelFolder = dir;
-            final File out = new File(dir, f.getName());
+            final File out = new File(dir, f.getName() + "-o" + NoGaps.orientation());
             mark("mupdf-open-start, saved layout " + (out.isFile() ? out.length() + " bytes" : "missing"));
             return out.getPath();
         } catch (Throwable e) {
