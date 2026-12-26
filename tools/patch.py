@@ -196,7 +196,7 @@ rw('org/ebookdroid/droids/mupdf/codec/MuPdfDocument.smali',acc)
 def t0(s):
     i=s.index('.method public openDocument(Ljava/lang/String;Ljava/lang/String;)Lorg/ebookdroid/core/codec/CodecDocument;')
     j=s.index('.locals',i); k=s.index('\n',j)
-    return s[:k+1]+'\n    invoke-static {}, %s->t0()V\n'%NC+s[k+1:]
+    return s[:k+1]+'\n    invoke-static {}, %s->t0()V\n\n    invoke-static {p1}, %s->probe(Ljava/lang/String;)V\n'%(NC,NC)+s[k+1:]
 rw('org/ebookdroid/core/codec/AbstractCodecContext.smali',t0)
 
 def cnt(s):

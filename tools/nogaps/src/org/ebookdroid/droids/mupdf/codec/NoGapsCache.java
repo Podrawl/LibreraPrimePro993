@@ -26,6 +26,53 @@ public final class NoGapsCache {
         mark("open-start");
     }
 
+    public static native String bench(String path, int w, int h, float em);
+
+    private static volatile boolean probing;
+
+    /**
+     * One-off measurement, run once on the first EPUB opened: how long MuPDF takes to lay out a single
+     * chapter compared with the whole book. The result goes to /sdcard/Download/librera-fasttest.txt.
+     */
+    public static void probe(final String path) {
+        try {
+            if (path == null || probing || !path.toLowerCase().endsWith(".epub") || new File(path).length() < 1000000L) {
+                return;
+            }
+            final File out = new File("/sdcard/Download/librera-fasttest.txt");
+            if (out.exists() || !out.getParentFile().isDirectory()) {
+                return;
+            }
+            probing = true;
+            new Thread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        // let the app finish laying the book out first, so the numbers are not skewed
+                        Thread.sleep(25000);
+                        write(out, "started, if this stays the only line the test crashed\n" + path + "\n");
+                        System.loadLibrary("fasttest");
+                        write(out, bench(path, 1080, 2356, 24f));
+                    } catch (Throwable e) {
+                        write(out, "failed: " + e);
+                    }
+                }
+            }).start();
+        } catch (Throwable e) {
+        }
+    }
+
+    private static void write(File f, String text) {
+        try {
+            final java.io.FileWriter w = new java.io.FileWriter(f, false);
+            try {
+                w.write(text);
+            } finally {
+                w.close();
+            }
+        } catch (Throwable e) {
+        }
+    }
+
     public static synchronized void mark(String what) {
         try {
             final File dir = new File("/sdcard/Download");
