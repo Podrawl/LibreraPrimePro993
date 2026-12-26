@@ -34,6 +34,18 @@ jobs:
           unzip -l orig.apk | grep -E "dex|arsc|AndroidManifest|\.so|META-INF/[A-Z]"
           java -jar apktool.jar d -r -f -o src orig.apk
           python3 tools/patch.py src
+      - name: Disassemble Librera natives
+        run: |
+          NDK=${ANDROID_NDK_ROOT:-$ANDROID_NDK_LATEST_HOME}
+          OD=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-objdump
+          mkdir -p dis && unzip -o -q orig.apk 'lib/arm64-v8a/libMuPDF.so' -d dis
+          P=Java_org_ebookdroid_droids_mupdf_codec
+          for f in ${P}_MuPdfDocument_open ${P}_MuPdfDocument_getPageCount ${P}_MuPdfPage_open ${P}_MuPdfPage_getBounds ${P}_MuPdfPage_free ${P}_MuPdfDocument_free; do
+            echo "=== $f"
+            $OD -d --no-show-raw-insn --disassemble-symbols=$f dis/lib/arm64-v8a/libMuPDF.so | sed -n '1,400p'
+          done > dis.txt
+          wc -l dis.txt
+          cat dis.txt
       - name: Compile native benchmark
         run: |
           git clone -q --depth 1 -b 1.23.7 https://github.com/ArtifexSoftware/mupdf mupdfsrc
