@@ -180,6 +180,37 @@ public final class NoGapsCache {
         return true;
     }
 
+    /**
+     * Cache that must survive: a plain folder in the shared storage, outside the app's cache folder (which the system, some ROMs
+     * and backup apps empty or skip) and outside the Librera sync folder (so it is not uploaded). Anything that rebuilds itself.
+     */
+    private static File base() {
+        try {
+            return new File(android.os.Environment.getExternalStorageDirectory(), "LibreraCache");
+        } catch (Throwable e) {
+            return new File("/sdcard/LibreraCache");
+        }
+    }
+
+    private static volatile boolean pagesPruned;
+
+    /** Where the cropped page sizes of a book are kept (was the app's Recent cache folder). */
+    public static File pagesDir(File original) {
+        try {
+            final File dir = new File(base(), "Pages");
+            if (!dir.isDirectory() && !dir.mkdirs()) {
+                return original;
+            }
+            if (!pagesPruned) {
+                pagesPruned = true;
+                prune(dir.listFiles(), 100L * 1024 * 1024, "");
+            }
+            return dir;
+        } catch (Throwable e) {
+            return original;
+        }
+    }
+
     /** The saved layout moves from Temp, which gets emptied, to a folder beside it that does not. */
     public static String accel(String path) {
         try {
@@ -189,9 +220,12 @@ public final class NoGapsCache {
             if (root == null) {
                 return path;
             }
-            final File dir = new File(root, "Accel");
-            if (!dir.isDirectory()) {
-                dir.mkdirs();
+            File dir = new File(base(), "Accel");
+            if (!dir.isDirectory() && !dir.mkdirs()) {
+                dir = new File(root, "Accel");
+                if (!dir.isDirectory()) {
+                    dir.mkdirs();
+                }
             }
             prune(dir.listFiles(), ACCEL_MAX, f.getName());
             accelFolder = dir;

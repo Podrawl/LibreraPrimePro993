@@ -193,6 +193,12 @@ def acc(s):
 '''%NC)
 rw('org/ebookdroid/droids/mupdf/codec/MuPdfDocument.smali',acc)
 
+def pages(s):
+    a='    sget-object p1, Lcom/foobnix/ext/CacheZipUtils;->CACHE_RECENT:Ljava/io/File;\n'
+    assert s.count(a)==1
+    return s.replace(a,a+'\n    invoke-static {p1}, %s->pagesDir(Ljava/io/File;)Ljava/io/File;\n\n    move-result-object p1\n'%NC)
+rw('org/ebookdroid/common/cache/PageCacheFile.smali',pages)
+
 def t0(s):
     i=s.index('.method public openDocument(Ljava/lang/String;Ljava/lang/String;)Lorg/ebookdroid/core/codec/CodecDocument;')
     j=s.index('.locals',i); k=s.index('\n',j)
