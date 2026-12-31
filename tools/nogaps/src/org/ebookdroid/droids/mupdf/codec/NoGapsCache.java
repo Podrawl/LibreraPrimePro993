@@ -181,15 +181,23 @@ public final class NoGapsCache {
     }
 
     /**
-     * Cache that must survive: a plain folder in the shared storage, outside the app's cache folder (which the system, some ROMs
-     * and backup apps empty or skip) and outside the Librera sync folder (so it is not uploaded). Anything that rebuilds itself.
+     * Cache that must survive: a folder "Cache" inside the Librera folder on shared storage, outside the app's cache folder (which the system, some ROMs
+     * and backup apps empty or skip). Anything that rebuilds itself.
      */
     private static File base() {
+        File root = null;
         try {
-            return new File(android.os.Environment.getExternalStorageDirectory(), "LibreraCache");
+            root = (File) Class.forName("com.foobnix.model.AppProfile").getField("SYNC_FOLDER_ROOT").get(null);
         } catch (Throwable e) {
-            return new File("/sdcard/LibreraCache");
         }
+        if (root == null) {
+            try {
+                root = new File(android.os.Environment.getExternalStorageDirectory(), "Librera");
+            } catch (Throwable e) {
+                root = new File("/sdcard/Librera");
+            }
+        }
+        return new File(root, "Cache");
     }
 
     private static volatile boolean pagesPruned;
